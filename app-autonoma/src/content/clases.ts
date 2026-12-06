@@ -1,12 +1,15 @@
 import type { Clase } from '../logic/tipos';
 import { SENALES_DETENERSE } from './ejercicios';
+import { GUIONES } from './guiones';
 
-// CONTENIDO DE EJEMPLO. Guiones base para grabar las clases; el equipo debe revisarlos antes de publicar.
+// CONTENIDO DE EJEMPLO. Resumen y puntos de cada clase; el equipo debe revisarlos antes de publicar.
+// Los guiones de grabación están en guiones.ts, pendientes de aprobación médica.
 // Se libera una clase por semana desde el inicio del programa.
 
 export const CLASES: Clase[] = [
   {
     id: 'c01', semana: 1, minutos: 8, videoUrl: null,
+    guion: GUIONES.c01,
     titulo: 'Cómo usar tu plan',
     resumen: 'Qué hace la app, cómo se arma tu semana y qué no reemplaza.',
     puntos: [
@@ -17,6 +20,7 @@ export const CLASES: Clase[] = [
   },
   {
     id: 'c02', semana: 2, minutos: 10, videoUrl: null,
+    guion: GUIONES.c02,
     titulo: 'El plato equilibrado',
     resumen: 'Una forma simple de armar almuerzos y cenas sin contar calorías.',
     puntos: [
@@ -27,6 +31,7 @@ export const CLASES: Clase[] = [
   },
   {
     id: 'c03', semana: 3, minutos: 12, videoUrl: null,
+    guion: GUIONES.c03,
     titulo: 'Cocinar por tandas',
     resumen: 'Cómo cocinar una vez y comer bien toda la semana, con seguridad.',
     puntos: [
@@ -38,6 +43,7 @@ export const CLASES: Clase[] = [
   },
   {
     id: 'c04', semana: 4, minutos: 9, videoUrl: null,
+    guion: GUIONES.c04,
     titulo: 'Proteína en cada comida',
     resumen: 'Por qué ayuda a la saciedad y a cuidar los músculos.',
     puntos: [
@@ -48,6 +54,7 @@ export const CLASES: Clase[] = [
   },
   {
     id: 'c05', semana: 5, minutos: 10, videoUrl: null,
+    guion: GUIONES.c05,
     titulo: 'Moverse desde cero',
     resumen: 'Cuánto moverse, cómo progresar y cuándo detenerse.',
     puntos: [
@@ -58,6 +65,7 @@ export const CLASES: Clase[] = [
   },
   {
     id: 'c06', semana: 6, minutos: 8, videoUrl: null,
+    guion: GUIONES.c06,
     titulo: 'Leer etiquetas',
     resumen: 'Qué mirar en un envase en 30 segundos.',
     puntos: [
@@ -68,6 +76,7 @@ export const CLASES: Clase[] = [
   },
   {
     id: 'c07', semana: 7, minutos: 10, videoUrl: null,
+    guion: GUIONES.c07,
     titulo: 'Hambre, antojos y emociones',
     resumen: 'Distinguir el hambre física de las ganas de comer por otras razones.',
     puntos: [
@@ -78,6 +87,7 @@ export const CLASES: Clase[] = [
   },
   {
     id: 'c08', semana: 8, minutos: 9, videoUrl: null,
+    guion: GUIONES.c08,
     titulo: 'Dormir mejor',
     resumen: 'Hábitos simples que ayudan al sueño.',
     puntos: [
@@ -88,6 +98,7 @@ export const CLASES: Clase[] = [
   },
   {
     id: 'c09', semana: 9, minutos: 11, videoUrl: null,
+    guion: GUIONES.c09,
     titulo: 'Mitos de la alimentación en hipotiroidismo',
     resumen: 'Qué dice la evidencia sobre gluten, crucíferas y café.',
     puntos: [
@@ -99,6 +110,7 @@ export const CLASES: Clase[] = [
   },
   {
     id: 'c10', semana: 10, minutos: 10, videoUrl: null,
+    guion: GUIONES.c10,
     titulo: 'Menopausia y cuerpo',
     resumen: 'Qué cambia en la composición corporal y qué ayuda.',
     puntos: [
@@ -109,6 +121,7 @@ export const CLASES: Clase[] = [
   },
   {
     id: 'c11', semana: 11, minutos: 9, videoUrl: null,
+    guion: GUIONES.c11,
     titulo: 'Semanas difíciles',
     resumen: 'Cómo seguir cuando la semana se complica.',
     puntos: [
@@ -119,6 +132,7 @@ export const CLASES: Clase[] = [
   },
   {
     id: 'c12', semana: 12, minutos: 8, videoUrl: null,
+    guion: GUIONES.c12,
     titulo: 'Cuándo consultar a un profesional',
     resumen: 'Señales para pedir ayuda y no seguir solo con la app.',
     puntos: [

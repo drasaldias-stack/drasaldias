@@ -121,6 +121,28 @@ export type Clase = {
   resumen: string;
   puntos: string[];
   videoUrl: string | null;
+  /** Guion de grabación con sus fuentes. No se muestra en la app mientras esté pendiente de aprobación médica. */
+  guion?: GuionClase;
+};
+
+export type ReferenciaClase = {
+  /** Cita en formato Vancouver, copiada de los metadatos de PubMed o de la institución. */
+  cita: string;
+  pmid?: string;
+  doi?: string;
+  /** Para guías institucionales que no están en PubMed. */
+  url?: string;
+};
+
+export type GuionClase = {
+  estado: 'pendiente-aprobacion-medica' | 'aprobado';
+  /** Párrafos para leer palabra por palabra frente a la cámara. */
+  texto: string[];
+  /** Notas para la revisión: lo que respaldan las fuentes. */
+  establecido: string[];
+  /** Notas para la revisión: lo que es inferencia, consenso o evidencia débil. */
+  incierto: string[];
+  referencias: ReferenciaClase[];
 };
 
 export type RespuestasSeguridad = {

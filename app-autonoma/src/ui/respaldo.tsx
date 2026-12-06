@@ -5,6 +5,7 @@ import { Platform, TextInput, View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { usePaleta } from '@/hooks/use-paleta';
 import type { EstadoApp } from '@/logic/estado';
+import { hoyISO } from '@/logic/programa';
 import { codificarRespaldo, decodificarRespaldo, resumenAvance } from '@/logic/respaldo';
 import { Boton, Pequeno } from '@/ui/kit';
 
@@ -49,8 +50,9 @@ export function CrearRespaldo({ estado, alCrear }: { estado: EstadoApp; alCrear:
   const campo = useEstiloCampo();
   const [mostrar, setMostrar] = useState(false);
   const [copiado, setCopiado] = useState<'no' | 'si' | 'error'>('no');
-  // Se deriva del estado para que nunca quede un código viejo en pantalla.
-  const codigo = useMemo(() => (mostrar ? codificarRespaldo(estado) : null), [mostrar, estado]);
+  // Se deriva del estado para que nunca quede un código viejo en pantalla. Lleva ya la fecha de hoy como último
+  // respaldo, la misma que se registra al copiarlo: así registrar la copia no cambia el código que se acaba de copiar.
+  const codigo = useMemo(() => (mostrar ? codificarRespaldo({ ...estado, respaldo: { ultimo: hoyISO() } }) : null), [mostrar, estado]);
   useEffect(() => {
     setCopiado('no');
   }, [codigo]);
@@ -60,10 +62,7 @@ export function CrearRespaldo({ estado, alCrear }: { estado: EstadoApp; alCrear:
         titulo="Crear código de respaldo"
         variante="secundario"
         icono="key-outline"
-        onPress={() => {
-          alCrear();
-          setMostrar(true);
-        }}
+        onPress={() => setMostrar(true)}
       />
     );
   }
@@ -74,6 +73,10 @@ export function CrearRespaldo({ estado, alCrear }: { estado: EstadoApp; alCrear:
         titulo={copiado === 'si' ? 'Copiado' : 'Copiar código'}
         icono={copiado === 'si' ? 'checkmark' : 'copy-outline'}
         onPress={() => {
+          // La fecha del último respaldo se registra al copiar, no al mostrar el código: si se registrara al mostrarlo,
+          // abrir el código y salir sin guardarlo apagaría el recordatorio de Hoy durante dos semanas sin que exista
+          // ninguna copia. Si la copia automática falla, se registra igual, porque la pantalla pide copiarlo a mano.
+          alCrear();
           copiar(codigo).then((ok) => setCopiado(ok ? 'si' : 'error'));
         }}
       />

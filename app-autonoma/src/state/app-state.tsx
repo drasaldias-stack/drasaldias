@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { COMPONENTES } from '@/content/componentes';
 import { normalizar, VACIO, type EstadoApp, type Perfil } from '@/logic/estado';
 import { generarMenu, menuVigente, type Menu, type ResultadoMenu } from '@/logic/menu';
-import { hoyISO, semanaDelPrograma, semanaVigente } from '@/logic/programa';
+import { hoyISO, semanaDelPrograma, semanaRegistro } from '@/logic/programa';
 import { esMarcaPropia, idSesionPropia } from '@/logic/propio';
 import type { PreferenciasCocina, RutinaPropia } from '@/logic/tipos';
 
@@ -141,7 +141,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const cambiarCaminata = useCallback(
     (sem: number, delta: number, maximo: number) =>
       setEstado((e) => {
-        const k = String(semanaVigente(sem));
+        const k = String(semanaRegistro(sem));
         const actual = e.caminatas[k] ?? 0;
         const nuevo = Math.max(0, Math.min(maximo, actual + delta));
         return { ...e, caminatas: { ...e.caminatas, [k]: nuevo } };

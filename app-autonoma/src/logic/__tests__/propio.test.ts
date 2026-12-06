@@ -85,7 +85,9 @@ test('rutina propia: se suma al programa con ids propios, en todas las semanas, 
       assert.ok(ej && ej.id === it.ejercicio && ej.instrucciones.length === 0, it.ejercicio);
     }
   }
-  assert.equal(claveSesion(14, 'mi-sup'), '12-mi-sup');
+  assert.equal(claveSesion(14, 'mi-sup'), '14-mi-sup');
+  // Después de la semana 12 cada semana guarda sus propias marcas: la 13 no hereda las de la 12.
+  assert.notEqual(claveSesion(13, 'A'), claveSesion(12, 'A'));
   assert.notEqual(claveSesion(3, 'mi-sup'), claveSesion(3, 'A'));
   assert.deepEqual(sesionesPropias(null, 1), []);
   assert.equal(catalogoCompleto(null), EJERCICIOS);

@@ -130,3 +130,9 @@ export const CLASES: Clase[] = [
 ];
 
 export const clasePorId = (id: string) => CLASES.find((c) => c.id === id);
+
+/**
+ * Duración que se muestra de una clase. `minutos` es la duración prevista del video: mientras la clase no tenga
+ * video, se lee en un par de minutos y mostrar «11 min de lectura» promete más contenido del que hay.
+ */
+export const textoDuracionClase = (c: Pick<Clase, 'minutos' | 'videoUrl'>) => (c.videoUrl ? `${c.minutos} min de video` : 'lectura breve');

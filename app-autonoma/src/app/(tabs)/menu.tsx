@@ -41,16 +41,19 @@ export default function MenuSemana() {
   const objetivo = perfil.objetivo;
 
   if (!accesoMenu(perfil)) {
+    // Igual que en Hoy y en Ejercicio: lo pendiente de confirmar es informativo y lleva a Perfil, donde se marca.
+    const bloqueado = perfil.seguridad.alimentacion === 'bloqueado';
     return (
       <Pantalla>
         <Titulo>Menú</Titulo>
-        <Aviso tipo="alerta">
+        <Aviso tipo={bloqueado ? 'alerta' : 'info'}>
           <Texto>
-            {perfil.seguridad.alimentacion === 'bloqueado'
+            {bloqueado
               ? 'Por tus respuestas iniciales, los menús no están disponibles en esta app. Te recomendamos la orientación de un profesional.'
               : `Falta un paso: cuando ${textosConfirmacion(perfil.seguridad, 'alimentacion').pendiente}, márcalo en Perfil y esta sección se activa.`}
           </Texto>
         </Aviso>
+        {!bloqueado ? <Boton titulo="Ir a Perfil" variante="secundario" onPress={() => router.push('/perfil')} /> : null}
       </Pantalla>
     );
   }

@@ -20,6 +20,14 @@ export default function Clases() {
         <Titulo>Clases</Titulo>
         <Texto tono="suave">Se libera una clase nueva cada semana. Llevas {vistas} de {lista.length}.</Texto>
       </View>
+      <Tarjeta onPress={() => router.push('/curso')} accesible="Abrir el curso de perimenopausia y menopausia">
+        <Fila style={{ justifyContent: 'space-between' }}>
+          <Etiqueta>Curso · 8 módulos con evaluación</Etiqueta>
+          <Chip texto="Nuevo" tono="acento" />
+        </Fila>
+        <Subtitulo>Perimenopausia y menopausia</Subtitulo>
+        <Pequeno>Alimentación, músculo, ejercicio, sueño y bochornos, con acciones para cada semana.</Pequeno>
+      </Tarjeta>
       {lista.map(({ clase, liberada, vista }) => (
         <Tarjeta
           key={clase.id}

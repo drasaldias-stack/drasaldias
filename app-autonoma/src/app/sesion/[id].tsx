@@ -48,7 +48,8 @@ export default function DetalleSesion() {
   if (!sesion || !accesoEjercicio(perfil)) {
     return (
       <Pantalla conBarra={false}>
-        <Texto>Esta sesión no está disponible.</Texto>
+        <Texto>Esta sesión no está disponible. Puede ser de otra semana o de una rutina que ya cambió; las sesiones de esta semana están en la pestaña Ejercicio.</Texto>
+        <Boton titulo="Ir a Hoy" variante="secundario" onPress={() => router.replace('/')} />
       </Pantalla>
     );
   }
@@ -104,6 +105,11 @@ export default function DetalleSesion() {
           <Pequeno tono="normal">{AVISO_HIPOGLUCEMIA}</Pequeno>
         </Aviso>
       ) : null}
+
+      {/* Las señales para detenerse van antes del primer ejercicio: al final de la pantalla solo se leían al terminar. */}
+      <Aviso tipo="critico">
+        <Pequeno tono="normal">{SENALES_DETENERSE}</Pequeno>
+      </Aviso>
 
       <View ref={registrar('vueltas')}>
         {vueltas > 1 ? (
@@ -170,10 +176,6 @@ export default function DetalleSesion() {
           <Texto>{VUELTA_CALMA}</Texto>
         </Tarjeta>
       </View>
-
-      <Aviso tipo="critico">
-        <Pequeno tono="normal">{SENALES_DETENERSE}</Pequeno>
-      </Aviso>
 
       <Boton
         titulo={hecha ? 'Marcar como no hecha' : 'Terminé esta sesión'}

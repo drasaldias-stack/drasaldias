@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
+import { textoDuracionClase } from '@/content/clases';
 import { COMPONENTES } from '@/content/componentes';
 import { usePaleta } from '@/hooks/use-paleta';
 import { listaCompras } from '@/logic/compras';
@@ -43,7 +44,7 @@ export default function Hoy() {
   }
 
   const tarjetaClase = clase ? (
-    <Tarjeta onPress={() => router.push(`/clase/${clase.clase.id}`)} accesible={`Clase ${clase.clase.titulo}, ${clase.vista ? 'vista' : 'nueva'}, ${clase.clase.minutos} minutos`}>
+    <Tarjeta onPress={() => router.push(`/clase/${clase.clase.id}`)} accesible={`Clase ${clase.clase.titulo}, ${clase.vista ? 'vista' : 'nueva'}, ${textoDuracionClase(clase.clase)}`}>
       <Fila style={{ justifyContent: 'space-between' }}>
         <Etiqueta>{claseAntes ? 'Empieza por aquí' : 'Clase de la semana'}</Etiqueta>
         {clase.vista ? <Chip texto="Vista" tono="ok" /> : <Chip texto="Nueva" tono="acento" />}
@@ -51,7 +52,7 @@ export default function Hoy() {
       <Fila style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
         <View style={{ flex: 1, gap: Spacing.xs }}>
           <Subtitulo>{clase.clase.titulo}</Subtitulo>
-          <Pequeno>{clase.clase.minutos} min{clase.clase.videoUrl ? '' : ' de lectura'} · {clase.clase.resumen}</Pequeno>
+          <Pequeno>{textoDuracionClase(clase.clase)} · {clase.clase.resumen}</Pequeno>
         </View>
         <Ionicons aria-hidden name="chevron-forward" size={24} color={p.ink2} />
       </Fila>

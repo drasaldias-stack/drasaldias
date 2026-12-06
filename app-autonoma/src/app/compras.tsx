@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -19,7 +19,8 @@ export default function Compras() {
   if (!accesoMenu(perfil) || !menuActual?.ok) {
     return (
       <Pantalla conBarra={false}>
-        <Texto>No hay un menú activo para armar la lista de compras.</Texto>
+        <Texto>No hay un menú activo para armar la lista de compras. Revisa la pestaña Menú.</Texto>
+        <Boton titulo="Ir a Hoy" variante="secundario" onPress={() => router.replace('/')} />
       </Pantalla>
     );
   }

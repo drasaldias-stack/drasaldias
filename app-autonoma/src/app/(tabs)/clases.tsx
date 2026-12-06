@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
+import { textoDuracionClase } from '@/content/clases';
 import { usePaleta } from '@/hooks/use-paleta';
 import { useApp } from '@/state/app-state';
 import { clasesConEstado } from '@/state/derivados';
@@ -27,7 +28,7 @@ export default function Clases() {
           accesible={liberada ? `Abrir clase ${clase.titulo}` : undefined}
           style={!liberada ? { opacity: 0.6 } : undefined}>
           <Fila style={{ justifyContent: 'space-between' }}>
-            <Etiqueta>Semana {clase.semana} · {clase.minutos} min{clase.videoUrl ? '' : ' de lectura'}</Etiqueta>
+            <Etiqueta>Semana {clase.semana} · {textoDuracionClase(clase)}</Etiqueta>
             {vista ? <Chip texto="Vista" tono="ok" /> : liberada ? <Chip texto="Disponible" tono="acento" /> : (
               <Fila>
                 <Ionicons aria-hidden name="lock-closed-outline" size={14} color={p.ink2} />

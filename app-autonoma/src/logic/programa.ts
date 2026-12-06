@@ -54,4 +54,12 @@ export const vueltasPorMinutos = (minutos: 10 | 20 | 30) => (minutos === 10 ? 1 
 /** Vueltas de una sesión: las fijas de una rutina propia o las que salen de los minutos elegidos. */
 export const vueltasDeSesion = (sesion: Sesion, minutos: 10 | 20 | 30) => sesion.vueltas ?? vueltasPorMinutos(minutos);
 
-export const claveSesion = (semana: number, sesionId: string) => `${semanaVigente(semana)}-${sesionId}`;
+/**
+ * Semana con la que se guardan las marcas de sesiones y caminatas: la semana real del calendario, también después de
+ * la 12. El contenido (sesiones, meta de caminata) se congela en la semana 12 con `semanaVigente`, pero las marcas no:
+ * si se guardaran como semana 12, quien sigue usando el programa en la semana 13 vería las sesiones ya hechas y los
+ * días caminados de la semana 12, sin poder registrar las nuevas.
+ */
+export const semanaRegistro = (semana: number) => Math.max(1, Math.floor(semana));
+
+export const claveSesion = (semana: number, sesionId: string) => `${semanaRegistro(semana)}-${sesionId}`;

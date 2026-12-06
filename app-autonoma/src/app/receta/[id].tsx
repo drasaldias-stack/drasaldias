@@ -1,4 +1,4 @@
-import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
@@ -9,7 +9,7 @@ import { NOMBRE_COMIDA } from '@/logic/objetivo';
 import { cantidadPrincipal, consumoSemanal, porcionesEnMenu, textoCantidad, textoFactor } from '@/logic/porciones';
 import { useApp } from '@/state/app-state';
 import { TEXTO_EQUIPO } from '@/ui/editores';
-import { Aviso, Chip, Etiqueta, Fila, Pantalla, Pequeno, Subtitulo, Tarjeta, Texto, Titulo } from '@/ui/kit';
+import { Aviso, Boton, Chip, Etiqueta, Fila, Pantalla, Pequeno, Subtitulo, Tarjeta, Texto, Titulo } from '@/ui/kit';
 
 const LECHE = 'Leche o bebida vegetal sin azúcar';
 
@@ -21,7 +21,8 @@ export default function DetalleReceta() {
   if (!c) {
     return (
       <Pantalla conBarra={false}>
-        <Texto>No encontramos esta receta.</Texto>
+        <Texto>No encontramos esta receta. Las recetas de tu semana están en la pestaña Menú.</Texto>
+        <Boton titulo="Ir a Hoy" variante="secundario" onPress={() => router.replace('/')} />
       </Pantalla>
     );
   }

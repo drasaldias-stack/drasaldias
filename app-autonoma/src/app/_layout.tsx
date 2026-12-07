@@ -58,6 +58,8 @@ function Navegacion() {
       <Stack.Screen name="receta/[id]" options={{ title: 'Receta' }} />
       <Stack.Screen name="compras" options={{ title: 'Lista de compras' }} />
       <Stack.Screen name="pauta" options={{ title: 'Mi pauta' }} />
+      <Stack.Screen name="privacidad" options={{ title: 'Política de privacidad' }} />
+      <Stack.Screen name="condiciones" options={{ title: 'Condiciones de uso' }} />
     </Stack>
   );
 }

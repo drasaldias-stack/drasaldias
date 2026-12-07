@@ -39,7 +39,8 @@
     "lint": "expo lint",
     "test": "tsx --test src/logic/__tests__/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "web:pages": "node scripts/publicar-pages.js"
+    "web:pages": "node scripts/publicar-pages.js",
+    "legal:md": "tsx scripts/legal-md.js"
   },
   "private": true
 }

@@ -151,6 +151,9 @@ export default function Bienvenida() {
         </Aviso>
         <Boton titulo="Empezar" onPress={() => setPaso('seguridad')} />
         <Boton titulo="Tengo un código de respaldo" variante="secundario" icono="key-outline" onPress={() => setPaso('restaurar')} />
+        <Pequeno>Antes de empezar puedes leer cómo se tratan tus datos y las condiciones de uso.</Pequeno>
+        <Boton titulo="Política de privacidad" variante="secundario" icono="document-text-outline" onPress={() => router.push('/privacidad')} />
+        <Boton titulo="Condiciones de uso" variante="secundario" icono="document-text-outline" onPress={() => router.push('/condiciones')} />
       </Pantalla>
     );
   }

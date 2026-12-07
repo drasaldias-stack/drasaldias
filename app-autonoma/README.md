@@ -27,6 +27,8 @@ src/
     sesion/[id].tsx    Sesión de ejercicio con cronómetro
     receta/[id].tsx    Receta escalada por personas
     compras.tsx        Lista de compras
+    privacidad.tsx     Política de privacidad (borrador)
+    condiciones.tsx    Condiciones de uso (borrador)
     +not-found.tsx     Ruta desconocida
   constants/           Paleta y direcciones legales (URL_PRIVACIDAD, URL_CONDICIONES)
   content/             CONTENIDO EDITABLE: recetas, tabla de alimentos (energía y proteína), ejercicios y programas, clases
@@ -109,7 +111,8 @@ Qué ve el servicio de alojamiento: solo las peticiones de archivos (dirección 
 - `android.blockedPermissions` quita del manifiesto los permisos de la plantilla que la app no usa (ventanas sobre otras apps y almacenamiento externo). El de vibración se mantiene porque el cronómetro vibra al terminar.
 - El código de respaldo contiene el estado completo: el resultado del filtro de seguridad con los avisos que nombran condiciones, el objetivo diario y los datos corporales (sexo, edad, peso, talla, actividad) si se ingresaron, y, si existen, la pauta y la rutina propias con todo el texto libre que la persona escribió (puede incluir dosis, pesos o diagnósticos) y el enlace a su documento. La app lo advierte junto al botón que lo crea y recomienda guardarlo en un lugar privado sin compartirlo. Si la persona lo guarda en un servicio (notas en la nube, correo), ese servicio lo tendrá. Un enlace «compartido con cualquiera» de la nube queda accesible para quien tenga el código. Al abrir ese enlace desde la app, el proveedor del documento recibe la petición como cualquier visita; la cáscara HTML declara `referrer: no-referrer` para no enviarle la dirección de la app.
 - Al cargar, un estado guardado que no pasa la validación de `src/logic/estado.ts` se elimina del dispositivo. Un menú guardado con forma inválida se descarta solo y se vuelve a generar; una preferencia con un valor desconocido vuelve a su valor inicial sin perder el resto.
-- Mientras `URL_PRIVACIDAD` y `URL_CONDICIONES` (en `src/constants/enlaces.ts`) sean `null`, la app no muestra los enlaces. Antes de publicar deben apuntar a páginas reales.
+- Política de privacidad y condiciones de uso: **borrador sujeto a revisión legal** (versión 0.1, diciembre de 2026). El texto está en `src/content/legal.ts`, se lee en las pantallas `/privacidad` y `/condiciones` (enlazadas desde la pantalla de inicio y desde Perfil) y se genera en Markdown en `legal/privacidad.md` y `legal/condiciones.md` con `npm run legal:md`; una prueba exige que los archivos estén al día y que un texto marcado como publicado no conserve datos entre corchetes. Antes de publicar hay que completar quién responde por la app (nombre o razón social, RUT, domicilio y correo), obtener la revisión de un abogado y cambiar `borrador` a `false`. Describe lo que hace el código hoy (datos solo en el dispositivo, registro de IP de GitHub Pages, código de respaldo sin cifrar, sin videos, cuentas, pagos ni analítica): si eso cambia, el texto cambia en el mismo commit. Cita la Ley 19.628 vigente y la Ley 21.719, cuya entrada en vigencia la Ley 21.855 (Diario Oficial del 23 de noviembre de 2026) fijó el 15 de octubre de 2027.
+- `URL_PRIVACIDAD` y `URL_CONDICIONES` (en `src/constants/enlaces.ts`) son para una copia pública de esos textos, que exigen las tiendas; si tienen valor, Perfil muestra además el enlace a la web.
 
 ## Anexo: publicar en App Store y Google Play (opcional)
 

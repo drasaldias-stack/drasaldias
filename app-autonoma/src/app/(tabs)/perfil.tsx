@@ -147,8 +147,10 @@ export default function Perfil() {
         <Texto>
           Tus respuestas, preferencias y avances, tu objetivo de alimentación y los datos corporales que uses para calcularlo, y tu pauta y tu rutina si las cargaste, se guardan solo en este dispositivo. La app no tiene cuentas ni envía esos datos a ningún servidor; por eso no se recuperan si cambias de teléfono o de navegador, salvo que uses un código de respaldo.
         </Texto>
-        {urlPrivacidad ? <Boton titulo="Política de privacidad" variante="secundario" onPress={abrir(urlPrivacidad)} /> : null}
-        {urlCondiciones ? <Boton titulo="Condiciones de uso" variante="secundario" onPress={abrir(urlCondiciones)} /> : null}
+        <Boton titulo="Política de privacidad" variante="secundario" icono="document-text-outline" onPress={() => router.push('/privacidad')} />
+        <Boton titulo="Condiciones de uso" variante="secundario" icono="document-text-outline" onPress={() => router.push('/condiciones')} />
+        {urlPrivacidad ? <Boton titulo="Política de privacidad en la web" variante="secundario" icono="open-outline" onPress={abrir(urlPrivacidad)} /> : null}
+        {urlCondiciones ? <Boton titulo="Condiciones de uso en la web" variante="secundario" icono="open-outline" onPress={abrir(urlCondiciones)} /> : null}
         {confirmarBorrado ? (
           <>
             <Pequeno tono="alerta">Se borrarán tus respuestas, preferencias y avances, tu objetivo y tus datos corporales, y tu pauta y tu rutina si las cargaste, de este dispositivo. No se puede deshacer y volverás a la pantalla de inicio.</Pequeno>

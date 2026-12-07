@@ -298,14 +298,19 @@ export const COMPONENTES: Componente[] = [
   {
     id: 'c_arroz', nombre: 'Arroz integral', rol: 'carbohidrato',
     patrones: ['omnivoro', 'vegetariano'], equipos: ['cocinilla', 'olla'], contiene: [],
-    minutosActivos: 5, minutosTotales: 45, refrigeradorDias: 3, congelable: true, porciones: 3,
+    minutosActivos: 5, minutosTotales: 45, refrigeradorDias: 1, congelable: true, porciones: 3,
     ingredientes: [{ nombre: 'Arroz integral', cantidad: 150, unidad: 'g', categoria: 'Legumbres, cereales y tubérculos' }, SAL],
     pasos: [
       'Lava el arroz y ponlo con dos partes y media de agua por cada parte de arroz.',
       'Cuando hierva, tapa y cocina a fuego bajo 35 a 40 minutos.',
       'Extiéndelo en una bandeja para que se enfríe rápido y refrigéralo dentro de la primera hora.',
     ],
-    nota: 'El arroz cocido es delicado: enfríalo en menos de una hora, consúmelo en 2 a 3 días o congélalo en porciones el mismo día, y recaliéntalo humeante una sola vez.',
+    // PENDIENTE DE REVISIÓN MÉDICA: plazo alineado con Food Standards Scotland (no guardar el arroz cocido más de 24 horas
+    // antes de comerlo; enfriar idealmente dentro de 1 hora; recalentar una sola vez), el criterio más conservador entre
+    // las agencias revisadas. https://www.foodstandards.gov.scot/consumers/food-safety/at-home/rice (consultado el 7-12-2026).
+    // Antes decía 2 a 3 días refrigerado.
+    conservacion: 'Refrigerado en recipiente cerrado, cómelo dentro de las 24 horas siguientes a cocinarlo. Lo que no alcances a comer en ese plazo, congélalo en porciones el mismo día que cocinas.',
+    nota: 'El arroz cocido es delicado: enfríalo en menos de una hora, no lo guardes en el refrigerador más de 24 horas y recaliéntalo humeante una sola vez.',
   },
   {
     id: 'c_quinoa', nombre: 'Quinoa', rol: 'carbohidrato',

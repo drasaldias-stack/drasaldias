@@ -235,7 +235,7 @@ export default function MenuSemana() {
                 <Ionicons aria-hidden name="chevron-forward" size={22} color={p.ink2} />
               </Pressable>
               <Pequeno>
-                {textoFactor(consumo.get(c.id) ?? c.porciones)} por persona esta semana. Dura {c.refrigeradorDias} días refrigerado{c.congelable ? ' y se puede congelar' : ''}.
+                {textoFactor(consumo.get(c.id) ?? c.porciones)} por persona esta semana. Dura {c.refrigeradorDias === 1 ? '24 horas' : `${c.refrigeradorDias} días`} refrigerado{c.congelable ? ' y se puede congelar' : ''}.
               </Pequeno>
               {sinAlternativa === c.id ? <Pequeno tono="alerta">No hay otra receta que calce con tus filtros y tu tiempo. Quita alguna exclusión, suma equipamiento o elige más tiempo.</Pequeno> : null}
               <Fila>

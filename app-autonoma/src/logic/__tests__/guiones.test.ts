@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CLASES } from '../../content/clases';
+import { CLASES, duracionAnunciada, minutosDeGuion } from '../../content/clases';
+import { componentePorId } from '../../content/componentes';
 import { GUIONES } from '../../content/guiones';
 
 test('cada clase tiene su guion con fuentes verificables', () => {
@@ -26,4 +27,25 @@ test('cada clase tiene su guion con fuentes verificables', () => {
 test('los guiones siguen pendientes hasta que la médica los apruebe', () => {
   // Al aprobar un guion, cambia su estado a 'aprobado' y ajusta esta prueba.
   for (const g of Object.values(GUIONES)) assert.equal(g.estado, 'pendiente-aprobacion-medica');
+});
+
+test('la duración anunciada coincide con lo que la persona recibe', () => {
+  for (const c of CLASES) {
+    // Sin video, `minutos` es la duración estimada del video que saldrá del guion.
+    if (!c.videoUrl) assert.equal(c.minutos, minutosDeGuion(c.guion!), `${c.id}: minutos no calza con el guion`);
+    assert.ok(c.minutos >= 2 && c.minutos <= 6, `${c.id}: ${c.minutos} min fuera de lo esperable para un guion de clase corta`);
+    // Sin video, la pantalla solo muestra resumen y puntos: no puede anunciar la duración del guion como lectura.
+    const anuncio = duracionAnunciada(c);
+    if (!c.videoUrl) assert.match(anuncio, /^[12] min de lectura$/, `${c.id}: ${anuncio}`);
+    else assert.equal(anuncio, `${c.minutos} min de video`);
+  }
+  assert.equal(duracionAnunciada({ ...CLASES[0], videoUrl: 'https://ejemplo.cl/v.mp4', minutos: 4 }), '4 min de video');
+});
+
+test('el arroz cocido no se guarda refrigerado más de 24 horas', () => {
+  // Criterio de Food Standards Scotland, pendiente de confirmación médica (ver incierto de c03).
+  const arroz = componentePorId('c_arroz')!;
+  assert.equal(arroz.refrigeradorDias, 1);
+  assert.ok(arroz.congelable);
+  assert.match(arroz.conservacion ?? '', /24 horas/);
 });

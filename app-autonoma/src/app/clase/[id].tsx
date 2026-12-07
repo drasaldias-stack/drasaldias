@@ -2,7 +2,7 @@ import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
-import { clasePorId } from '@/content/clases';
+import { clasePorId, duracionAnunciada } from '@/content/clases';
 import { useApp } from '@/state/app-state';
 import { Aviso, Boton, Etiqueta, Pantalla, Pequeno, Subtitulo, Texto, Titulo } from '@/ui/kit';
 import { VideoClase } from '@/ui/video';
@@ -28,7 +28,7 @@ export default function DetalleClase() {
         <>
           <VideoClase url={clase.videoUrl} />
           <View style={{ gap: Spacing.s }}>
-            <Etiqueta>Semana {clase.semana} · {clase.minutos} min{clase.videoUrl ? '' : ' de lectura'}</Etiqueta>
+            <Etiqueta>Semana {clase.semana} · {duracionAnunciada(clase)}</Etiqueta>
             <Titulo>{clase.titulo}</Titulo>
             <Texto tono="suave">{clase.resumen}</Texto>
           </View>

@@ -1,4 +1,4 @@
-import type { Clase } from '../logic/tipos';
+import type { Clase, GuionClase } from '../logic/tipos';
 import { SENALES_DETENERSE } from './ejercicios';
 import { GUIONES } from './guiones';
 
@@ -6,9 +6,34 @@ import { GUIONES } from './guiones';
 // Los guiones de grabación están en guiones.ts, pendientes de aprobación médica.
 // Se libera una clase por semana desde el inicio del programa.
 
+/**
+ * Ritmo de lectura en voz alta frente a la cámara. Es una estimación conservadora para español leído con
+ * teleprompter; al subir cada video, reemplaza `minutos` por su duración real.
+ */
+export const PALABRAS_POR_MINUTO_VIDEO = 140;
+/** Ritmo de lectura silenciosa para el texto que se muestra en pantalla mientras no hay video. */
+export const PALABRAS_POR_MINUTO_LECTURA = 200;
+
+const contarPalabras = (textos: string[]) => textos.join(' ').split(/\s+/).filter(Boolean).length;
+
+/** Duración estimada del video de la clase a partir de su guion, redondeada al minuto. */
+export function minutosDeGuion(guion: GuionClase): number {
+  return Math.max(1, Math.round(contarPalabras(guion.texto) / PALABRAS_POR_MINUTO_VIDEO));
+}
+
+/**
+ * Lo que la app anuncia como duración. Con video, la duración del video; sin video, el tiempo de leer lo que se
+ * muestra en pantalla (resumen y puntos), que es mucho más corto que el guion.
+ */
+export function duracionAnunciada(clase: Clase): string {
+  if (clase.videoUrl) return `${clase.minutos} min de video`;
+  const lectura = Math.max(1, Math.ceil(contarPalabras([clase.titulo, clase.resumen, ...clase.puntos]) / PALABRAS_POR_MINUTO_LECTURA));
+  return `${lectura} min de lectura`;
+}
+
 export const CLASES: Clase[] = [
   {
-    id: 'c01', semana: 1, minutos: 8, videoUrl: null,
+    id: 'c01', semana: 1, minutos: minutosDeGuion(GUIONES.c01), videoUrl: null,
     guion: GUIONES.c01,
     titulo: 'Cómo usar tu plan',
     resumen: 'Qué hace la app, cómo se arma tu semana y qué no reemplaza.',
@@ -19,7 +44,7 @@ export const CLASES: Clase[] = [
     ],
   },
   {
-    id: 'c02', semana: 2, minutos: 10, videoUrl: null,
+    id: 'c02', semana: 2, minutos: minutosDeGuion(GUIONES.c02), videoUrl: null,
     guion: GUIONES.c02,
     titulo: 'El plato equilibrado',
     resumen: 'Una forma simple de armar almuerzos y cenas sin contar calorías.',
@@ -30,19 +55,19 @@ export const CLASES: Clase[] = [
     ],
   },
   {
-    id: 'c03', semana: 3, minutos: 12, videoUrl: null,
+    id: 'c03', semana: 3, minutos: minutosDeGuion(GUIONES.c03), videoUrl: null,
     guion: GUIONES.c03,
     titulo: 'Cocinar por tandas',
     resumen: 'Cómo cocinar una vez y comer bien toda la semana, con seguridad.',
     puntos: [
       'Empieza por lo que más tarda en el horno o la olla y prepara lo rápido mientras tanto.',
-      'Enfría rápido y refrigera dentro de las 2 horas; el arroz cocido, dentro de la primera hora.',
+      'Enfría rápido y refrigera dentro de las 2 horas. El arroz cocido, enfríalo dentro de la primera hora y no lo guardes refrigerado más de 24 horas.',
       'Las comidas cocidas duran 3 a 4 días en el refrigerador, contados desde el día que cocinas; los huevos duros con cáscara, hasta 5. Lo que comerás después, congélalo el mismo día.',
       'Recalienta solo la porción que vas a comer, hasta que esté humeante en todo el centro, y no recalientes dos veces. Lo congelado, pásalo al refrigerador la noche anterior.',
     ],
   },
   {
-    id: 'c04', semana: 4, minutos: 9, videoUrl: null,
+    id: 'c04', semana: 4, minutos: minutosDeGuion(GUIONES.c04), videoUrl: null,
     guion: GUIONES.c04,
     titulo: 'Proteína en cada comida',
     resumen: 'Por qué ayuda a la saciedad y a cuidar los músculos.',
@@ -53,7 +78,7 @@ export const CLASES: Clase[] = [
     ],
   },
   {
-    id: 'c05', semana: 5, minutos: 10, videoUrl: null,
+    id: 'c05', semana: 5, minutos: minutosDeGuion(GUIONES.c05), videoUrl: null,
     guion: GUIONES.c05,
     titulo: 'Moverse desde cero',
     resumen: 'Cuánto moverse, cómo progresar y cuándo detenerse.',
@@ -64,7 +89,7 @@ export const CLASES: Clase[] = [
     ],
   },
   {
-    id: 'c06', semana: 6, minutos: 8, videoUrl: null,
+    id: 'c06', semana: 6, minutos: minutosDeGuion(GUIONES.c06), videoUrl: null,
     guion: GUIONES.c06,
     titulo: 'Leer etiquetas',
     resumen: 'Qué mirar en un envase en 30 segundos.',
@@ -75,7 +100,7 @@ export const CLASES: Clase[] = [
     ],
   },
   {
-    id: 'c07', semana: 7, minutos: 10, videoUrl: null,
+    id: 'c07', semana: 7, minutos: minutosDeGuion(GUIONES.c07), videoUrl: null,
     guion: GUIONES.c07,
     titulo: 'Hambre, antojos y emociones',
     resumen: 'Distinguir el hambre física de las ganas de comer por otras razones.',
@@ -86,7 +111,7 @@ export const CLASES: Clase[] = [
     ],
   },
   {
-    id: 'c08', semana: 8, minutos: 9, videoUrl: null,
+    id: 'c08', semana: 8, minutos: minutosDeGuion(GUIONES.c08), videoUrl: null,
     guion: GUIONES.c08,
     titulo: 'Dormir mejor',
     resumen: 'Hábitos simples que ayudan al sueño.',
@@ -97,7 +122,7 @@ export const CLASES: Clase[] = [
     ],
   },
   {
-    id: 'c09', semana: 9, minutos: 11, videoUrl: null,
+    id: 'c09', semana: 9, minutos: minutosDeGuion(GUIONES.c09), videoUrl: null,
     guion: GUIONES.c09,
     titulo: 'Mitos de la alimentación en hipotiroidismo',
     resumen: 'Qué dice la evidencia sobre gluten, crucíferas y café.',
@@ -109,7 +134,7 @@ export const CLASES: Clase[] = [
     ],
   },
   {
-    id: 'c10', semana: 10, minutos: 10, videoUrl: null,
+    id: 'c10', semana: 10, minutos: minutosDeGuion(GUIONES.c10), videoUrl: null,
     guion: GUIONES.c10,
     titulo: 'Menopausia y cuerpo',
     resumen: 'Qué cambia en la composición corporal y qué ayuda.',
@@ -120,7 +145,7 @@ export const CLASES: Clase[] = [
     ],
   },
   {
-    id: 'c11', semana: 11, minutos: 9, videoUrl: null,
+    id: 'c11', semana: 11, minutos: minutosDeGuion(GUIONES.c11), videoUrl: null,
     guion: GUIONES.c11,
     titulo: 'Semanas difíciles',
     resumen: 'Cómo seguir cuando la semana se complica.',
@@ -131,7 +156,7 @@ export const CLASES: Clase[] = [
     ],
   },
   {
-    id: 'c12', semana: 12, minutos: 8, videoUrl: null,
+    id: 'c12', semana: 12, minutos: minutosDeGuion(GUIONES.c12), videoUrl: null,
     guion: GUIONES.c12,
     titulo: 'Cuándo consultar a un profesional',
     resumen: 'Señales para pedir ayuda y no seguir solo con la app.',

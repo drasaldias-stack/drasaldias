@@ -8,6 +8,7 @@ import { nutricionPorPorcion, redondearKcal, redondearProteina } from '@/logic/n
 import { NOMBRE_COMIDA } from '@/logic/objetivo';
 import { cantidadPrincipal, consumoSemanal, porcionesEnMenu, textoCantidad, textoFactor } from '@/logic/porciones';
 import { useApp } from '@/state/app-state';
+import { accesoMenu } from '@/state/derivados';
 import { TEXTO_EQUIPO } from '@/ui/editores';
 import { Aviso, Chip, Etiqueta, Fila, Pantalla, Pequeno, Subtitulo, Tarjeta, Texto, Titulo } from '@/ui/kit';
 
@@ -22,6 +23,14 @@ export default function DetalleReceta() {
     return (
       <Pantalla conBarra={false}>
         <Texto>No encontramos esta receta.</Texto>
+      </Pantalla>
+    );
+  }
+  // Igual que Menú, Compras y Mi pauta: con los menús desactivados o pendientes, tampoco se abre una receta por su dirección.
+  if (!accesoMenu(estado.perfil)) {
+    return (
+      <Pantalla conBarra={false}>
+        <Texto>Las recetas no están disponibles mientras los menús estén desactivados o pendientes de confirmación.</Texto>
       </Pantalla>
     );
   }

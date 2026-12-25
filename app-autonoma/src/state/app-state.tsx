@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState, Platform } from 'react-native';
 
 import { COMPONENTES } from '@/content/componentes';
 import { normalizar, VACIO, type EstadoApp, type Perfil } from '@/logic/estado';
@@ -7,11 +8,25 @@ import { generarMenu, menuVigente, type Menu, type ResultadoMenu } from '@/logic
 import { hoyISO, semanaDelPrograma, semanaVigente } from '@/logic/programa';
 import { esMarcaPropia, idSesionPropia } from '@/logic/propio';
 import type { PreferenciasCocina, RutinaPropia } from '@/logic/tipos';
+import { menuCompatible } from '@/logic/menu-guardado';
+import { borrarProgresoSesion } from '@/state/progreso-sesion';
 
 // Todo se guarda solo en el dispositivo (AsyncStorage; en web, localStorage). No hay cuenta ni servidor.
 // El resultado del filtro de seguridad incluye mensajes que nombran la condición: es un dato de salud.
 // La forma del estado y su validación están en src/logic/estado.ts.
 const CLAVE = 'ruta90-autonoma-v1';
+
+/** Lee el estado guardado; VACIO si no hay nada o si lo guardado no sirve. */
+function leer(txt: string | null): EstadoApp {
+  if (!txt) return VACIO;
+  try {
+    return normalizar(JSON.parse(txt));
+  } catch {
+    return VACIO;
+  }
+}
+/** Lo que queda en el dispositivo para un estado: null si está vacío, porque entonces se elimina la clave. */
+const aTexto = (e: EstadoApp): string | null => (e === VACIO ? null : JSON.stringify(e));
 
 export { COCINA_INICIAL, EJERCICIO_INICIAL, normalizar } from '@/logic/estado';
 export type { EstadoApp, Perfil } from '@/logic/estado';
@@ -42,29 +57,31 @@ type Acciones = {
   guardarRutina: (r: RutinaPropia | null) => void;
 };
 
-type Contexto = { estado: EstadoApp; listo: boolean; semana: number; menuActual: ResultadoMenu | null } & Acciones;
+type Contexto = { estado: EstadoApp; listo: boolean; /** El último cambio no se pudo guardar en el dispositivo. */ errorGuardado: boolean; semana: number; menuActual: ResultadoMenu | null } & Acciones;
 
 const Ctx = createContext<Contexto | null>(null);
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoApp>(VACIO);
   const [listo, setListo] = useState(false);
+  const [errorGuardado, setErrorGuardado] = useState(false);
+  // La fecha es un estado y no se lee al dibujar: una app instalada queda días abierta en segundo plano y, sin esto,
+  // al volver seguiría en la semana anterior y guardaría ahí las marcas nuevas.
+  const [hoy, setHoy] = useState(() => hoyISO());
   const cargado = useRef(false);
+  /** Lo último que esta copia de la app leyó o guardó; undefined si hay un cambio que no se pudo guardar. */
+  const guardado = useRef<string | null | undefined>(null);
 
   useEffect(() => {
     let vivo = true;
     AsyncStorage.getItem(CLAVE)
       .then((txt) => {
         if (!vivo || !txt) return;
-        let cargado: EstadoApp = VACIO;
-        try {
-          cargado = normalizar(JSON.parse(txt));
-        } catch {
-          cargado = VACIO;
-        }
+        const inicial = leer(txt);
         // Lo guardado no sirve: se elimina en vez de dejarlo hasta el próximo registro.
-        if (cargado === VACIO) AsyncStorage.removeItem(CLAVE).catch(() => undefined);
-        setEstado(cargado);
+        if (inicial === VACIO) AsyncStorage.removeItem(CLAVE).catch(() => undefined);
+        guardado.current = aTexto(inicial);
+        setEstado(inicial);
       })
       .catch(() => undefined)
       .finally(() => {
@@ -78,21 +95,58 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!cargado.current) return;
-    if (estado === VACIO) {
-      AsyncStorage.removeItem(CLAVE).catch(() => undefined);
-      return;
-    }
-    AsyncStorage.setItem(CLAVE, JSON.stringify(estado)).catch(() => undefined);
+    const txt = aTexto(estado);
+    if (txt === guardado.current) return;
+    guardado.current = txt;
+    (txt === null ? AsyncStorage.removeItem(CLAVE) : AsyncStorage.setItem(CLAVE, txt))
+      .then(() => {
+        if (guardado.current === txt) setErrorGuardado(false);
+      })
+      .catch(() => {
+        if (guardado.current === txt) guardado.current = undefined;
+        setErrorGuardado(true);
+      });
   }, [estado]);
 
-  const semana = estado.perfil ? semanaDelPrograma(estado.perfil.inicio) : 1;
+  // Dos copias abiertas a la vez (dos pestañas, o la app instalada y el navegador en Android) comparten lo guardado. Sin
+  // esto, cada una escribe su propio estado completo y borra lo que se marcó en la otra.
+  useEffect(() => {
+    const adoptar = (txt: string | null) => {
+      // Con un cambio sin guardar no se reemplaza lo que hay en pantalla: es la única copia.
+      if (!cargado.current || guardado.current === undefined || txt === guardado.current) return;
+      const otro = leer(txt);
+      guardado.current = aTexto(otro);
+      setEstado(otro);
+    };
+    const alVolver = () => {
+      setHoy(hoyISO());
+      // El teléfono congela las pestañas en segundo plano y esas no reciben el aviso de cambio: se relee al volver.
+      if (Platform.OS === 'web') AsyncStorage.getItem(CLAVE).then(adoptar).catch(() => undefined);
+    };
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') alVolver();
+    });
+    const reloj = setInterval(() => setHoy(hoyISO()), 60_000);
+    const alCambiarOtra = (ev: StorageEvent) => {
+      if (ev.key === CLAVE || ev.key === null) adoptar(ev.key === null ? null : ev.newValue);
+    };
+    const web = Platform.OS === 'web' && typeof window !== 'undefined';
+    if (web) window.addEventListener('storage', alCambiarOtra);
+    return () => {
+      sub.remove();
+      clearInterval(reloj);
+      if (web) window.removeEventListener('storage', alCambiarOtra);
+    };
+  }, []);
+
+  const semana = estado.perfil ? semanaDelPrograma(estado.perfil.inicio, hoy) : 1;
 
   // El menú se arma por semana. Se rehace si cambió la semana, el catálogo o las preferencias que lo afectan.
   const menuActual = useMemo<ResultadoMenu | null>(() => {
     const p = estado.perfil;
     if (!p) return null;
     const m = estado.menu;
-    if (m && m.semana === semana && menuVigente(m.menu, COMPONENTES)) return { ok: true, menu: m.menu };
+    if (m && m.semana === semana && menuVigente(m.menu, COMPONENTES) && menuCompatible(m.menu, p.cocina, COMPONENTES)) return { ok: true, menu: m.menu };
     return generarMenu(p.cocina, COMPONENTES, semana * 100 + (m?.semana === semana ? m.regeneracion : 0));
   }, [estado.perfil, estado.menu, semana]);
 
@@ -100,7 +154,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (!menuActual?.ok) return;
     const m = estado.menu;
     if (m && m.semana === semana && m.menu === menuActual.menu) return;
-    if (m && m.semana === semana && menuVigente(m.menu, COMPONENTES)) return;
     setEstado((e) => ({ ...e, menu: { semana, regeneracion: e.menu?.semana === semana ? e.menu.regeneracion : 0, menu: menuActual.menu } }));
   }, [menuActual, semana, estado.menu]);
 
@@ -188,15 +241,20 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       }),
     [],
   );
-  const reiniciarPrograma = useCallback(
-    () =>
-      setEstado((e) =>
-        e.perfil ? { ...e, perfil: { ...e.perfil, inicio: hoyISO() }, sesionesHechas: {}, caminatas: {}, clasesVistas: {}, menu: null, compras: {} } : e,
-      ),
-    [],
-  );
-  const borrarTodo = useCallback(() => setEstado(VACIO), []);
-  const restaurarEstado = useCallback((e: EstadoApp) => setEstado(e), []);
+  const reiniciarPrograma = useCallback(() => {
+    borrarProgresoSesion();
+    setEstado((e) =>
+      e.perfil ? { ...e, perfil: { ...e.perfil, inicio: hoyISO() }, sesionesHechas: {}, caminatas: {}, clasesVistas: {}, menu: null, compras: {} } : e,
+    );
+  }, []);
+  const borrarTodo = useCallback(() => {
+    borrarProgresoSesion();
+    setEstado(VACIO);
+  }, []);
+  const restaurarEstado = useCallback((e: EstadoApp) => {
+    borrarProgresoSesion();
+    setEstado(e);
+  }, []);
   const guardarRutina = useCallback(
     (r: RutinaPropia | null) =>
       setEstado((e) => {
@@ -214,11 +272,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const valor = useMemo<Contexto>(
     () => ({
-      estado, listo, semana, menuActual,
+      estado, listo, errorGuardado, semana, menuActual,
       guardarPerfil, actualizarPerfil, actualizarCocina, alternarClase, alternarSesion, cambiarCaminata,
       nuevaCombinacion, reemplazarMenu, alternarCompra, limpiarCompras, reiniciarPrograma, borrarTodo, restaurarEstado, marcarRespaldo, guardarRutina,
     }),
-    [estado, listo, semana, menuActual, guardarPerfil, actualizarPerfil, actualizarCocina, alternarClase, alternarSesion,
+    [estado, listo, errorGuardado, semana, menuActual, guardarPerfil, actualizarPerfil, actualizarCocina, alternarClase, alternarSesion,
       cambiarCaminata, nuevaCombinacion, reemplazarMenu, alternarCompra, limpiarCompras, reiniciarPrograma, borrarTodo, restaurarEstado, marcarRespaldo, guardarRutina],
   );
 

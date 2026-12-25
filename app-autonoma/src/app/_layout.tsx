@@ -3,11 +3,13 @@ import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-rout
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Platform, Pressable } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { usePaleta } from '@/hooks/use-paleta';
 import { AppStateProvider, useApp } from '@/state/app-state';
+import { Aviso, Pequeno } from '@/ui/kit';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -34,13 +36,13 @@ export default function RootLayout() {
 }
 
 function Navegacion() {
-  const { listo } = useApp();
+  const { listo, errorGuardado } = useApp();
   const p = usePaleta();
   useEffect(() => {
     if (listo) SplashScreen.hideAsync().catch(() => undefined);
   }, [listo]);
   if (!listo) return null;
-  return (
+  const pantallas = (
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: p.surface },
@@ -59,6 +61,20 @@ function Navegacion() {
       <Stack.Screen name="compras" options={{ title: 'Lista de compras' }} />
       <Stack.Screen name="pauta" options={{ title: 'Mi pauta' }} />
     </Stack>
+  );
+  return (
+    <View style={{ flex: 1, backgroundColor: p.bg }}>
+      {errorGuardado ? (
+        <SafeAreaView edges={['top']} accessibilityRole="alert">
+          <Aviso tipo="critico">
+            <Pequeno tono="normal">
+              No se pudo guardar tu último cambio en este dispositivo: se perderá si cierras la app. Puede faltar espacio o el navegador puede estar en modo privado. Libera espacio o abre la app en una ventana normal y vuelve a intentarlo.
+            </Pequeno>
+          </Aviso>
+        </SafeAreaView>
+      ) : null}
+      <View style={{ flex: 1 }}>{pantallas}</View>
+    </View>
   );
 }
 

@@ -446,7 +446,7 @@ export const COMPONENTES: Componente[] = [
   // ---------- Salsas ----------
   {
     id: 's_vinagreta', nombre: 'Vinagreta de mostaza y limón', rol: 'salsa',
-    patrones: ['omnivoro', 'vegetariano'], equipos: ['sin_coccion'], contiene: [],
+    patrones: ['omnivoro', 'vegetariano'], equipos: ['sin_coccion'], contiene: ['mostaza'],
     minutosActivos: 5, minutosTotales: 5, refrigeradorDias: 7, congelable: false, frio: true, porciones: 5,
     ingredientes: [
       { nombre: 'Aceite de oliva', cantidad: 40, unidad: 'ml', categoria: 'Despensa' },

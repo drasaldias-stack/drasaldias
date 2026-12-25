@@ -1,16 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type ScrollView } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { AVISO_HIPOGLUCEMIA, CALENTAMIENTO, CONSEJOS_SESION, PROGRAMAS, SENALES_DETENERSE, VUELTA_CALMA } from '@/content/ejercicios';
 import { usePaleta } from '@/hooks/use-paleta';
 import { siguientePendiente } from '@/logic/avance';
-import { claveSesion, resolverEjercicio, semanaVigente, sesionesDeSemana, vueltasDeSesion } from '@/logic/programa';
+import { claveSesion, hoyISO, resolverEjercicio, semanaVigente, sesionesDeSemana, vueltasDeSesion } from '@/logic/programa';
 import { catalogoCompleto, CUIDADO_PROPIO, esSesionPropia, letraSesionPropia, sesionesPropias } from '@/logic/propio';
 import { useApp } from '@/state/app-state';
 import { accesoEjercicio } from '@/state/derivados';
+import { borrarProgresoSesion, cargarProgresoSesion, guardarProgresoSesion } from '@/state/progreso-sesion';
 import { Cronometro } from '@/ui/cronometro';
 import { Aviso, Boton, Chip, Etiqueta, Fila, Opciones, Pantalla, Pequeno, Subtitulo, Tarjeta, Texto, Titulo } from '@/ui/kit';
 import { MantenerPantalla } from '@/ui/mantener-pantalla';
@@ -19,8 +20,26 @@ export default function DetalleSesion() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { estado, semana, alternarSesion } = useApp();
   const p = usePaleta();
-  const [vuelta, setVuelta] = useState(1);
+  const [vueltaElegida, setVuelta] = useState(1);
   const [hechos, setHechos] = useState<Record<string, boolean>>({});
+  // Retoma lo marcado hoy en esta misma sesión: el teléfono puede recargar la página al volver de otra aplicación.
+  const claveProgreso = claveSesion(semana, String(id));
+  const tocado = useRef(false);
+  useEffect(() => {
+    let vivo = true;
+    cargarProgresoSesion(claveProgreso, hoyISO()).then((previo) => {
+      if (!vivo || !previo || tocado.current) return;
+      setVuelta(previo.vuelta);
+      setHechos(previo.hechos);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [claveProgreso]);
+  const guardarProgreso = (v: number, h: Record<string, boolean>) => {
+    tocado.current = true;
+    guardarProgresoSesion({ clave: claveProgreso, fecha: hoyISO(), vuelta: v, hechos: h });
+  };
   // Para desplazar la pantalla al siguiente ejercicio al marcar uno como hecho: cada bloque se mide en el momento de
   // desplazarse (no al montarse), porque marcar un ejercicio cambia la altura de su tarjeta y corre las siguientes.
   const scrollRef = useRef<ScrollView>(null);
@@ -53,6 +72,8 @@ export default function DetalleSesion() {
     );
   }
   const vueltas = vueltasDeSesion(sesion, perfil.ejercicio.minutos);
+  // Si después se eligieron menos minutos, la vuelta guardada puede no existir.
+  const vuelta = Math.min(vueltaElegida, vueltas);
   const clave = claveSesion(semana, sesion.id);
   const hecha = Boolean(estado.sesionesHechas[clave]);
   const claveItem = (i: number) => `${vuelta}-${i}`;
@@ -61,8 +82,9 @@ export default function DetalleSesion() {
   const marcar = (i: number, listo: boolean) => {
     const nuevos = { ...hechos, [claveItem(i)]: !listo };
     setHechos(nuevos);
+    const siguiente = listo ? null : siguientePendiente(sesion.items.map((_, j) => Boolean(nuevos[claveItem(j)])), i);
+    guardarProgreso(!listo && siguiente === null && vuelta < vueltas ? vuelta + 1 : vuelta, nuevos);
     if (listo) return;
-    const siguiente = siguientePendiente(sesion.items.map((_, j) => Boolean(nuevos[claveItem(j)])), i);
     if (siguiente !== null) irA(`ejercicio-${siguiente}`);
     else if (vuelta < vueltas) {
       setVuelta(vuelta + 1);
@@ -71,6 +93,7 @@ export default function DetalleSesion() {
   };
   const terminar = () => {
     alternarSesion(clave);
+    borrarProgresoSesion();
     // Al terminar, se vuelve a donde se abrió la sesión (Hoy o Ejercicio), que ya la muestra como hecha.
     if (!hecha) {
       if (router.canGoBack()) router.back();
@@ -112,7 +135,10 @@ export default function DetalleSesion() {
             ayuda="Haz los ejercicios en orden y repite la vuelta. Al marcar el último, la app pasa sola a la vuelta siguiente. Descansa 30 a 60 segundos entre ejercicios y 1 a 2 minutos entre vueltas."
             opciones={Array.from({ length: vueltas }, (_, i) => ({ valor: i + 1, texto: `Vuelta ${i + 1}` }))}
             valor={vuelta}
-            onCambio={(v) => setVuelta(v as number)}
+            onCambio={(v) => {
+              setVuelta(v as number);
+              guardarProgreso(v as number, hechos);
+            }}
           />
         ) : (
           <Pequeno>Haz cada ejercicio una vez, en orden. Al marcar uno como hecho, la pantalla pasa al siguiente. Descansa 30 a 60 segundos entre ejercicios.</Pequeno>
@@ -135,7 +161,7 @@ export default function DetalleSesion() {
               <Text style={[estilos.cantidad, { color: p.ink }]}>
                 {item.cantidad} {item.unidad === 'reps' ? 'repeticiones' : 'segundos'}
               </Text>
-              {item.unidad === 'seg' ? <Cronometro segundos={item.cantidad} /> : null}
+              {item.unidad === 'seg' ? <Cronometro key={vuelta} segundos={item.cantidad} /> : null}
               {cambiado ? <Pequeno>Adaptado a los materiales que tienes.</Pequeno> : null}
               {ej.instrucciones.map((t) => (
                 <Texto key={t}>{`•  ${t}`}</Texto>
@@ -161,7 +187,7 @@ export default function DetalleSesion() {
       })}
 
       {vueltas > 1 && completadosEstaVuelta === sesion.items.length && vuelta < vueltas ? (
-        <Boton titulo={`Pasar a la vuelta ${vuelta + 1}`} onPress={() => { setVuelta(vuelta + 1); irA('vueltas'); }} />
+        <Boton titulo={`Pasar a la vuelta ${vuelta + 1}`} onPress={() => { setVuelta(vuelta + 1); guardarProgreso(vuelta + 1, hechos); irA('vueltas'); }} />
       ) : null}
 
       <View ref={registrar('calma')}>

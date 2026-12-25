@@ -6,6 +6,7 @@ import {
   datosValidos, DEFICIT_KCAL, DEFICIT_MINIMO_KCAL, deficitReal, IMC_BAJO_PESO, IMC_SOBREPESO, LIMITES_DATOS, LIMITES_OBJETIVO, NOMBRE_COMIDA, objetivoPorComida,
   objetivoValido, PISO_KCAL, pisoSobreGasto, PROTEINA_G_POR_KG, REPARTO_KCAL, REPARTO_PROTEINA, sugerenciaUsable, sugerirObjetivo, type Sugerencia,
 } from '@/logic/objetivo';
+import { leerConMiles, leerDecimal, leerTallaCm } from '@/logic/numeros';
 import { COMIDAS, type Actividad, type DatosCalculo, type Objetivo, type OrigenObjetivo, type Sexo } from '@/logic/tipos';
 import { CampoTexto } from '@/ui/campos';
 import { Aviso, Boton, Fila, Opciones, Pequeno, Separador, Texto } from '@/ui/kit';
@@ -18,12 +19,6 @@ export const TEXTO_ACTIVIDAD: Record<Actividad, string> = {
 const TEXTO_SEXO: Record<Sexo, string> = { mujer: 'Mujer', hombre: 'Hombre' };
 const TEXTO_ORIGEN: Record<OrigenObjetivo, string> = { profesional: 'Me lo indicó mi médico o nutricionista', calculado: 'Lo calculé con la app' };
 
-const numero = (t: string): number | null => {
-  const limpio = t.trim().replace(',', '.');
-  if (limpio === '') return null;
-  const n = Number(limpio);
-  return Number.isFinite(n) ? n : null;
-};
 const texto = (n: number | null | undefined) => (n == null ? '' : String(n));
 /** Números en pantalla con coma decimal («18,5»). */
 const num = (n: number) => n.toLocaleString('es', { maximumFractionDigits: 1 });
@@ -97,12 +92,12 @@ export function EditorObjetivo({
     setActividad(perfil.datos?.actividad ?? 'baja');
   }, [perfil.objetivo, perfil.datos]);
 
-  const k = numero(kcal);
-  const pr = numero(proteina);
+  const k = leerConMiles(kcal);
+  const pr = leerDecimal(proteina);
   const valido = k !== null && pr !== null && objetivoValido(k, pr);
   const sinCambios =
     perfil.objetivo !== null && valido && perfil.objetivo.kcal === Math.round(k) && perfil.objetivo.proteina === Math.round(pr) && perfil.objetivo.origen === origen;
-  const candidato = { sexo, edad: numero(edad) ?? undefined, pesoKg: numero(peso) ?? undefined, tallaCm: numero(talla) ?? undefined, actividad };
+  const candidato = { sexo, edad: leerDecimal(edad) ?? undefined, pesoKg: leerDecimal(peso) ?? undefined, tallaCm: leerTallaCm(talla) ?? undefined, actividad };
   const datos = datosValidos(candidato) ? candidato : null;
   const sugerencia = datos ? sugerirObjetivo(datos) : null;
   const usable = sugerencia !== null && sugerenciaUsable(sugerencia);
@@ -194,8 +189,8 @@ export function EditorObjetivo({
           />
           <Fila style={{ alignItems: 'flex-start' }}>
             <Campo><CampoTexto etiqueta="Edad (años)" valor={edad} onCambio={setEdad} numerico /></Campo>
-            <Campo><CampoTexto etiqueta="Peso (kg)" valor={peso} onCambio={setPeso} numerico /></Campo>
-            <Campo><CampoTexto etiqueta="Talla (cm)" valor={talla} onCambio={setTalla} numerico /></Campo>
+            <Campo><CampoTexto etiqueta="Peso (kg)" valor={peso} onCambio={setPeso} numerico decimal /></Campo>
+            <Campo><CampoTexto etiqueta="Talla (cm)" valor={talla} onCambio={setTalla} numerico decimal /></Campo>
           </Fila>
           <Opciones<Actividad>
             etiqueta="Actividad habitual"

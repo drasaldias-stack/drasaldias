@@ -4,6 +4,7 @@ import { TextInput, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { usePaleta } from '@/hooks/use-paleta';
+import { usePasos } from '@/hooks/use-pasos';
 import { hoyISO } from '@/logic/programa';
 import { evaluarSeguridad } from '@/logic/seguridad';
 import type { DatosCalculo, Objetivo, PreferenciasCocina, PreferenciasEjercicio, RespuestasSeguridad, ResultadoSeguridad } from '@/logic/tipos';
@@ -46,7 +47,7 @@ export default function Bienvenida() {
   // Desde Perfil se entra en modo "revisar": solo se repiten las preguntas y se conservan fecha de inicio, nombre y preferencias.
   const revisar = modo === 'seguridad' && perfilActual != null;
 
-  const [paso, setPaso] = useState<Paso>(revisar ? 'seguridad' : 'inicio');
+  const { paso, ir: setPaso, cerrar } = usePasos<Paso>(revisar ? 'seguridad' : 'inicio');
   const [respuestas, setRespuestas] = useState<Partial<RespuestasSeguridad>>({});
   const [intento, setIntento] = useState(false);
   const [resultado, setResultado] = useState<ResultadoSeguridad | null>(null);
@@ -63,7 +64,7 @@ export default function Bienvenida() {
   if (perfilActual && !revisar && !recienGuardado.current) return <Redirect href="/" />;
 
   const pendientes = PREGUNTAS.filter((q) => respuestas[q.clave] === undefined);
-  const volverAPerfil = () => (router.canGoBack() ? router.back() : router.replace('/perfil'));
+  const volverAPerfil = () => cerrar(() => (router.canGoBack() ? router.back() : router.replace('/perfil')));
 
   const terminar = (seg: ResultadoSeguridad) => {
     if (revisar && perfilActual) {
@@ -96,7 +97,7 @@ export default function Bienvenida() {
       objetivo: seg.alimentacion === 'ok' ? objetivo : null,
       datos: seg.alimentacion === 'ok' ? datos : null,
     });
-    router.replace('/');
+    cerrar(() => router.replace('/'));
   };
 
   const siguienteTrasSeguridad = (seg: ResultadoSeguridad) => {
@@ -165,7 +166,7 @@ export default function Bienvenida() {
           alRestaurar={(e) => {
             recienGuardado.current = true;
             restaurarEstado(e);
-            router.replace('/');
+            cerrar(() => router.replace('/'));
           }}
         />
         <Boton titulo="Volver" variante="secundario" onPress={() => setPaso('inicio')} />
@@ -266,6 +267,7 @@ export default function Bienvenida() {
         <Titulo>Tu cocina</Titulo>
         <EditorCocina valor={cocina} onCambio={setCocina} />
         <Boton titulo={conObjetivo || (resultado && resultado.ejercicio !== 'bloqueado') ? 'Continuar' : 'Crear mi plan'} onPress={trasCocina} />
+        <Boton titulo="Volver a las preguntas" variante="secundario" onPress={() => setPaso('seguridad')} />
       </Pantalla>
     );
   }
@@ -301,6 +303,7 @@ export default function Bienvenida() {
       <Titulo>Tu ejercicio</Titulo>
       <EditorEjercicio valor={ejercicio} onCambio={setEjercicio} />
       <Boton titulo="Crear mi plan" onPress={() => resultado && terminar(resultado)} />
+      <Boton titulo="Volver al paso anterior" variante="secundario" onPress={() => setPaso(conObjetivo ? 'objetivo' : resultado?.alimentacion !== 'bloqueado' ? 'cocina' : 'seguridad')} />
     </Pantalla>
   );
 }

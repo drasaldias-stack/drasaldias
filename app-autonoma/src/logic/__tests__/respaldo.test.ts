@@ -24,13 +24,14 @@ const estado = (): EstadoApp => {
       rutina: { nombre: 'Gimnasio', sesiones: [{ id: 'A', clave: 'pier', nombre: 'Piernas', vueltas: 2, items: [{ nombre: 'Sentadilla', cantidad: 12, unidad: 'reps' }] }, { id: 'B', clave: 'braz', nombre: 'Brazos', vueltas: 1, items: [{ nombre: 'Plancha', cantidad: 40, unidad: 'seg' }] }], notas: 'Subir de a poco' },
       objetivo: { kcal: 1500, proteina: 90, origen: 'profesional' },
       datos: { sexo: 'mujer', edad: 45, pesoKg: 80, tallaCm: 160, actividad: 'baja' },
+      objetivoOmitido: false,
     },
     clasesVistas: { c01: '2026-09-16', c02: '2026-09-23' },
     sesionesHechas: { '1-A': '2026-09-16', '2-B': '2026-09-25' },
     caminatas: { '1': 4, '2': 2 },
     menu: { semana: 3, regeneracion: 2, menu: r.menu },
     compras: { '3|Verduras y frutas|Limón|unidad': true },
-    respaldo: { ultimo: '2026-10-01' },
+    respaldo: { ultimo: '2026-10-01' }, sesionEnCurso: null,
   };
 };
 
@@ -52,7 +53,7 @@ test('respaldo: tolera espacios y saltos de línea al pegar, y rechaza lo que no
   assert.equal(decodificarRespaldo(codigo.slice(0, codigo.length - 30)), null);
   assert.equal(decodificarRespaldo('R91-1-' + codigo.slice(6)), null);
   // Un código válido pero sin perfil no sirve para restaurar.
-  const vacio: EstadoApp = { version: 1, perfil: null, clasesVistas: {}, sesionesHechas: {}, caminatas: {}, menu: null, compras: {}, respaldo: { ultimo: null } };
+  const vacio: EstadoApp = { version: 1, perfil: null, clasesVistas: {}, sesionesHechas: {}, caminatas: {}, menu: null, compras: {}, respaldo: { ultimo: null }, sesionEnCurso: null };
   assert.equal(decodificarRespaldo(codificarRespaldo(vacio)), null);
 });
 

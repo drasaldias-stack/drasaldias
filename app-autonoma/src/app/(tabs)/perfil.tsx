@@ -28,7 +28,7 @@ export default function Perfil() {
   return (
     <Pantalla>
       <View style={{ gap: Spacing.s }}>
-        <Etiqueta>Semana {Math.min(semana, 12)} · desde el {perfil.inicio.split('-').reverse().join('-')}</Etiqueta>
+        <Etiqueta>{semana > 12 ? 'Programa completado' : `Semana ${semana}`} · desde el {perfil.inicio.split('-').reverse().join('-')}</Etiqueta>
         <Titulo>Perfil</Titulo>
       </View>
 
@@ -58,6 +58,7 @@ export default function Perfil() {
         {seg.ejercicio === 'requiere_confirmacion' ? (
           <FilaCheck
             texto={textosConfirmacion(seg, 'ejercicio').casilla}
+            sinTachar
             marcado={perfil.confirmaEjercicio}
             onPress={() => actualizarPerfil({ confirmaEjercicio: !perfil.confirmaEjercicio })}
           />
@@ -65,6 +66,7 @@ export default function Perfil() {
         {seg.alimentacion === 'requiere_confirmacion' ? (
           <FilaCheck
             texto={textosConfirmacion(seg, 'alimentacion').casilla}
+            sinTachar
             marcado={perfil.confirmaAlimentacion}
             onPress={() => actualizarPerfil({ confirmaAlimentacion: !perfil.confirmaAlimentacion })}
           />
@@ -84,6 +86,7 @@ export default function Perfil() {
                 objetivo={perfil.objetivo}
                 datos={perfil.datos}
                 conInsulina={perfil.seguridad.motivos.alimentacion.includes('insulina')}
+                conEnfermedad={perfil.seguridad.motivos.ejercicio.includes('enfermedad')}
                 onCambio={actualizarPerfil}
               />
             ) : (

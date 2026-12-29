@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { clasePorId } from '@/content/clases';
+import { duracionClase } from '@/logic/clases';
 import { useApp } from '@/state/app-state';
 import { Aviso, Boton, Etiqueta, Pantalla, Pequeno, Subtitulo, Texto, Titulo } from '@/ui/kit';
 import { VideoClase } from '@/ui/video';
@@ -28,7 +29,7 @@ export default function DetalleClase() {
         <>
           <VideoClase url={clase.videoUrl} />
           <View style={{ gap: Spacing.s }}>
-            <Etiqueta>Semana {clase.semana} · {clase.minutos} min{clase.videoUrl ? '' : ' de lectura'}</Etiqueta>
+            <Etiqueta>Semana {clase.semana} · {duracionClase(clase)}</Etiqueta>
             <Titulo>{clase.titulo}</Titulo>
             <Texto tono="suave">{clase.resumen}</Texto>
           </View>

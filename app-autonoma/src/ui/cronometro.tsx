@@ -60,14 +60,17 @@ export function Cronometro({ segundos }: { segundos: number }) {
   };
   const etiqueta = terminado ? 'Repetir' : corriendo ? 'Pausar' : restante === segundos ? `Iniciar ${segundos} s` : 'Seguir';
 
+  // Al lector de pantalla se le anuncian solo los hitos: un aviso por segundo tapa las instrucciones del ejercicio.
+  const hito = terminado ? 'Tiempo cumplido' : corriendo && restante <= 10 ? 'Quedan 10 segundos' : corriendo ? 'Cronómetro en marcha' : '';
+
   return (
     <View style={estilos.fila}>
+      <Text accessibilityLiveRegion="polite" style={estilos.oculto}>{hito}</Text>
       <Text
-        accessibilityLiveRegion="polite"
         accessibilityLabel={`${restante} segundos`}
         style={[estilos.numero, { color: terminado ? p.ok : p.ink }]}>
         {restante}
-        <Text style={[estilos.unidad, { color: p.ink2 }]}> s</Text>
+        <Text style={[estilos.unidad, { color: terminado ? p.ok : p.ink2 }]}>{terminado ? ' s · Tiempo cumplido' : ' s'}</Text>
       </Text>
       <View style={estilos.botones}>
         <Pressable
@@ -92,6 +95,7 @@ export function Cronometro({ segundos }: { segundos: number }) {
 const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.m, flexWrap: 'wrap' },
   numero: { fontSize: 44, lineHeight: 50, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  oculto: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
   unidad: { fontSize: 20, fontWeight: '600' },
   botones: { flexDirection: 'row', gap: Spacing.s, flexWrap: 'wrap' },
   boton: { minHeight: 44, paddingHorizontal: Spacing.l, borderRadius: Radius.s, alignItems: 'center', justifyContent: 'center' },

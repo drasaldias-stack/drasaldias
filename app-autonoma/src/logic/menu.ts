@@ -281,6 +281,16 @@ export function cambiarComponente(
   return armar(nuevas, menu.semilla, prefs.minutos, menu.excedePorHuevo === true && conRegla.includes(siguiente));
 }
 
+/** Si todo lo elegido en un menú guardado sigue siendo compatible con los filtros (por ejemplo, tras corregir un alérgeno del catálogo). */
+export function menuCompatible(menu: Menu, prefs: PreferenciasCocina, catalogo: Componente[]): boolean {
+  return ORDEN_ROLES.every((r) =>
+    menu.porRol[r].elecciones.every((e) => {
+      const c = catalogo.find((x) => x.id === e.id);
+      return c !== undefined && esCompatible(c, prefs);
+    }),
+  );
+}
+
 /** Menú válido para el catálogo actual (los ids siguen existiendo). */
 const esObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 

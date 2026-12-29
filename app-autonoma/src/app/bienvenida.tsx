@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
+import { useIrA } from '@/hooks/use-ir-a';
 import { usePaleta } from '@/hooks/use-paleta';
 import { hoyISO } from '@/logic/programa';
 import { evaluarSeguridad } from '@/logic/seguridad';
@@ -57,6 +58,7 @@ export default function Bienvenida() {
   const [objetivo, setObjetivo] = useState<Objetivo | null>(null);
   const [datos, setDatos] = useState<DatosCalculo | null>(null);
 
+  const { scrollRef, registrar, irA } = useIrA();
   const recienGuardado = useRef(false);
 
   // Con un perfil ya creado, esta pantalla solo se usa para revisar respuestas; por URL o enlace profundo vuelve a Hoy.
@@ -95,6 +97,8 @@ export default function Bienvenida() {
       // sulfonilureas), se define después en Perfil, igual que el resto de esa sección.
       objetivo: seg.alimentacion === 'ok' ? objetivo : null,
       datos: seg.alimentacion === 'ok' ? datos : null,
+      // Quien ya vio el paso del objetivo y siguió sin él no vuelve a encontrarse el formulario abierto en Menú.
+      objetivoOmitido: seg.alimentacion === 'ok' && objetivo === null,
     });
     router.replace('/');
   };
@@ -175,7 +179,7 @@ export default function Bienvenida() {
 
   if (paso === 'seguridad') {
     return (
-      <Pantalla key={paso}>
+      <Pantalla key={paso} scrollRef={scrollRef}>
         {revisar ? <Etiqueta>Revisar mis respuestas</Etiqueta> : <Etiqueta>Paso 1</Etiqueta>}
         <Titulo>{revisar ? 'Actualiza tus respuestas' : 'Antes de empezar'}</Titulo>
         <Texto tono="suave">
@@ -187,25 +191,28 @@ export default function Bienvenida() {
         {PREGUNTAS.map((q) => {
           const falta = intento && respuestas[q.clave] === undefined;
           return (
-            <View key={q.clave} style={{ gap: Spacing.xs }}>
+            <View key={q.clave} ref={registrar(q.clave)} style={{ gap: Spacing.xs }}>
               <SiNo pregunta={q.texto} valor={respuestas[q.clave]} onCambio={(v) => setRespuestas((r) => ({ ...r, [q.clave]: v }))} />
               {falta ? <Pequeno tono="alerta">Falta responder esta pregunta.</Pequeno> : null}
             </View>
           );
         })}
         {intento && pendientes.length > 0 ? (
-          <Pequeno tono="alerta">{pendientes.length === 1 ? 'Te falta 1 pregunta.' : `Te faltan ${pendientes.length} preguntas.`}</Pequeno>
+          <View accessibilityLiveRegion="assertive">
+            <Pequeno tono="alerta">{pendientes.length === 1 ? 'Te falta 1 pregunta.' : `Te faltan ${pendientes.length} preguntas.`}</Pequeno>
+          </View>
         ) : null}
         <Boton
           titulo="Continuar"
           onPress={() => {
             if (pendientes.length > 0) {
               setIntento(true);
+              irA(pendientes[0].clave);
               return;
             }
             const seg = evaluarSeguridad(respuestas as RespuestasSeguridad);
             setResultado(seg);
-            if (!seg.apta || seg.mensajes.length > 0) setPaso('resultado');
+            if (revisar || !seg.apta || seg.mensajes.length > 0) setPaso('resultado');
             else siguienteTrasSeguridad(seg);
           }}
         />
@@ -248,6 +255,16 @@ export default function Bienvenida() {
         {resultado.mensajes.map((m) => (
           <Aviso key={m} tipo="alerta"><Texto>{m}</Texto></Aviso>
         ))}
+        {revisar && resultado.mensajes.length === 0 ? (
+          <Aviso tipo="info">
+            <Texto>Con estas respuestas no hay restricciones: el ejercicio y los menús quedan activos sin confirmaciones pendientes. Revisa que hayas contestado bien antes de guardar.</Texto>
+          </Aviso>
+        ) : null}
+        {revisar && perfilActual?.seguridad.motivos.ejercicio.includes('insulina') && !resultado.motivos.ejercicio.includes('insulina') ? (
+          <Aviso tipo="alerta">
+            <Texto>Antes indicaste que usas insulina o sulfonilureas y ahora no. Si guardas, la app deja de mostrarte los avisos sobre la glucosa.</Texto>
+          </Aviso>
+        ) : null}
         <Texto tono="suave">
           {revisar
             ? 'Las secciones pendientes de confirmación se activan desde Perfil. Si cambió lo que debes confirmar, tendrás que marcarlo de nuevo.'
@@ -282,6 +299,7 @@ export default function Bienvenida() {
           objetivo={objetivo}
           datos={datos}
           conInsulina={resultado?.motivos.alimentacion.includes('insulina') ?? false}
+          conEnfermedad={resultado?.motivos.ejercicio.includes('enfermedad') ?? false}
           autoguardar
           sinIntroduccion
           onCambio={(c) => {

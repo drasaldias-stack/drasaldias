@@ -59,6 +59,7 @@ export function EditorObjetivo({
   objetivo: objetivoActual,
   datos: datosActuales,
   conInsulina,
+  conEnfermedad,
   onCambio,
   autoguardar = false,
   sinIntroduccion = false,
@@ -66,6 +67,8 @@ export function EditorObjetivo({
   objetivo: Objetivo | null;
   datos: DatosCalculo | null;
   conInsulina: boolean;
+  /** Declaró enfermedad del corazón o los vasos, diabetes o enfermedad renal. */
+  conEnfermedad: boolean;
   onCambio: (cambios: CambioObjetivo, motivo: MotivoCambio) => void;
   autoguardar?: boolean;
   /** La pantalla que lo envuelve ya explica para qué sirve el objetivo. */
@@ -152,6 +155,14 @@ export function EditorObjetivo({
           Con un objetivo diario de energía y proteína, el menú reparte las cantidades en cuatro comidas (desayuno, almuerzo, once y cena) y ajusta las porciones de cada receta. Sin objetivo, el menú muestra porciones base iguales para todas las personas.
         </Texto>
       ) : null}
+      {conInsulina || conEnfermedad ? (
+        <Aviso tipo="alerta">
+          <Pequeno tono="normal">
+            {conInsulina ? 'Como usas insulina o sulfonilureas, acuerda el objetivo con tu médico antes de usarlo: cambiar cuánto comes cambia tus dosis. ' : ''}
+            {conEnfermedad ? 'Por la enfermedad que marcaste al registrarte, acuerda estas cantidades con tu médico antes de usarlas. Si tienes enfermedad renal, la cantidad de proteína la define tu equipo de salud, no la app.' : ''}
+          </Pequeno>
+        </Aviso>
+      ) : null}
       <Fila style={{ alignItems: 'flex-start' }}>
         <Campo><CampoTexto etiqueta="Calorías al día (kcal)" valor={kcal} onCambio={setKcal} numerico placeholder="Por ejemplo, 1500" /></Campo>
         <Campo><CampoTexto etiqueta="Proteína al día (g)" valor={proteina} onCambio={setProteina} numerico placeholder="Por ejemplo, 90" /></Campo>
@@ -183,9 +194,8 @@ export function EditorObjetivo({
       {calculadora ? (
         <View style={{ gap: Spacing.m }}>
           <Pequeno>
-            La app estima el gasto en reposo con la ecuación de Mifflin-St Jeor y lo multiplica por un factor según tu actividad. Con IMC de {num(IMC_SOBREPESO)} o más propone restar {DEFICIT_KCAL} kcal, sin bajar de {PISO_KCAL.mujer} kcal en mujeres ni de {PISO_KCAL.hombre} en hombres; con IMC entre {num(IMC_BAJO_PESO)} y {num(IMC_SOBREPESO)} propone mantener tu gasto; si esos mínimos no dejan un déficit real de al menos {DEFICIT_MINIMO_KCAL} kcal respecto de tu gasto (o en mantenimiento no caben en él), no propone una cifra; con IMC bajo {num(IMC_BAJO_PESO)} no propone nada. La proteína se propone entre {PROTEINA_G_POR_KG[0]} y {PROTEINA_G_POR_KG[1]} g por kilo de peso de referencia (tu peso, o uno ajustado si el IMC es 30 o más). Es un punto de partida, no una indicación médica: lo que te indique tu profesional manda.
+            La app estima el gasto en reposo con la ecuación de Mifflin-St Jeor y lo multiplica por un factor según tu actividad. Con IMC de {num(IMC_SOBREPESO)} o más propone restar {DEFICIT_KCAL} kcal, sin bajar de {PISO_KCAL.mujer} kcal en mujeres ni de {PISO_KCAL.hombre} en hombres; con IMC entre {num(IMC_BAJO_PESO)} y {num(IMC_SOBREPESO)} propone mantener tu gasto; si esos mínimos no dejan un déficit real de al menos {DEFICIT_MINIMO_KCAL} kcal respecto de tu gasto (o en mantenimiento no caben en él), no propone una cifra; con IMC bajo {num(IMC_BAJO_PESO)} no propone nada. La proteína se propone entre {num(PROTEINA_G_POR_KG[0])} y {num(PROTEINA_G_POR_KG[1])} g por kilo de peso de referencia (tu peso, o uno ajustado si el IMC es 30 o más). Es un punto de partida, no una indicación médica: lo que te indique tu profesional manda.
           </Pequeno>
-          {conInsulina ? <Pequeno tono="alerta">Como usas insulina o sulfonilureas, acuerda el objetivo con tu médico antes de usarlo: cambiar cuánto comes cambia tus dosis.</Pequeno> : null}
           <Opciones<Sexo>
             etiqueta="Sexo"
             opciones={(Object.keys(TEXTO_SEXO) as Sexo[]).map((s) => ({ valor: s, texto: TEXTO_SEXO[s] }))}
@@ -194,8 +204,8 @@ export function EditorObjetivo({
           />
           <Fila style={{ alignItems: 'flex-start' }}>
             <Campo><CampoTexto etiqueta="Edad (años)" valor={edad} onCambio={setEdad} numerico /></Campo>
-            <Campo><CampoTexto etiqueta="Peso (kg)" valor={peso} onCambio={setPeso} numerico /></Campo>
-            <Campo><CampoTexto etiqueta="Talla (cm)" valor={talla} onCambio={setTalla} numerico /></Campo>
+            <Campo><CampoTexto etiqueta="Peso (kg)" valor={peso} onCambio={setPeso} decimal /></Campo>
+            <Campo><CampoTexto etiqueta="Talla (cm)" valor={talla} onCambio={setTalla} decimal /></Campo>
           </Fila>
           <Opciones<Actividad>
             etiqueta="Actividad habitual"

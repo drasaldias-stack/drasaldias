@@ -2,9 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { COMPONENTES } from '@/content/componentes';
-import { normalizar, VACIO, type EstadoApp, type Perfil } from '@/logic/estado';
-import { generarMenu, menuVigente, type Menu, type ResultadoMenu } from '@/logic/menu';
-import { hoyISO, semanaDelPrograma, semanaVigente } from '@/logic/programa';
+import { normalizar, VACIO, type EstadoApp, type Perfil, type SesionEnCurso } from '@/logic/estado';
+import { generarMenu, menuVigente, type Menu, type ResultadoMenu, menuCompatible } from '@/logic/menu';
+import { hoyISO, semanaDelPrograma, semanaMarcas } from '@/logic/programa';
 import { esMarcaPropia, idSesionPropia } from '@/logic/propio';
 import type { PreferenciasCocina, RutinaPropia } from '@/logic/tipos';
 
@@ -38,6 +38,8 @@ type Acciones = {
   restaurarEstado: (e: EstadoApp) => void;
   /** Registra que hoy se creó un código de respaldo. */
   marcarRespaldo: () => void;
+  /** Guarda (o descarta, con null) el avance de la sesión de ejercicio que se está haciendo. */
+  guardarSesionEnCurso: (s: SesionEnCurso | null) => void;
   /** Guarda o quita (null) la rutina propia y elimina las marcas de sesiones propias que ya no existen. */
   guardarRutina: (r: RutinaPropia | null) => void;
 };
@@ -92,7 +94,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const p = estado.perfil;
     if (!p) return null;
     const m = estado.menu;
-    if (m && m.semana === semana && menuVigente(m.menu, COMPONENTES)) return { ok: true, menu: m.menu };
+    if (m && m.semana === semana && menuVigente(m.menu, COMPONENTES) && menuCompatible(m.menu, p.cocina, COMPONENTES)) return { ok: true, menu: m.menu };
     return generarMenu(p.cocina, COMPONENTES, semana * 100 + (m?.semana === semana ? m.regeneracion : 0));
   }, [estado.perfil, estado.menu, semana]);
 
@@ -100,7 +102,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (!menuActual?.ok) return;
     const m = estado.menu;
     if (m && m.semana === semana && m.menu === menuActual.menu) return;
-    if (m && m.semana === semana && menuVigente(m.menu, COMPONENTES)) return;
     setEstado((e) => ({ ...e, menu: { semana, regeneracion: e.menu?.semana === semana ? e.menu.regeneracion : 0, menu: menuActual.menu } }));
   }, [menuActual, semana, estado.menu]);
 
@@ -141,7 +142,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const cambiarCaminata = useCallback(
     (sem: number, delta: number, maximo: number) =>
       setEstado((e) => {
-        const k = String(semanaVigente(sem));
+        const k = String(semanaMarcas(sem));
         const actual = e.caminatas[k] ?? 0;
         const nuevo = Math.max(0, Math.min(maximo, actual + delta));
         return { ...e, caminatas: { ...e.caminatas, [k]: nuevo } };
@@ -191,10 +192,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const reiniciarPrograma = useCallback(
     () =>
       setEstado((e) =>
-        e.perfil ? { ...e, perfil: { ...e.perfil, inicio: hoyISO() }, sesionesHechas: {}, caminatas: {}, clasesVistas: {}, menu: null, compras: {} } : e,
+        e.perfil ? { ...e, perfil: { ...e.perfil, inicio: hoyISO() }, sesionesHechas: {}, caminatas: {}, clasesVistas: {}, menu: null, compras: {}, sesionEnCurso: null } : e,
       ),
     [],
   );
+  const guardarSesionEnCurso = useCallback((s: SesionEnCurso | null) => setEstado((e) => ({ ...e, sesionEnCurso: s })), []);
   const borrarTodo = useCallback(() => setEstado(VACIO), []);
   const restaurarEstado = useCallback((e: EstadoApp) => setEstado(e), []);
   const guardarRutina = useCallback(
@@ -216,10 +218,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     () => ({
       estado, listo, semana, menuActual,
       guardarPerfil, actualizarPerfil, actualizarCocina, alternarClase, alternarSesion, cambiarCaminata,
-      nuevaCombinacion, reemplazarMenu, alternarCompra, limpiarCompras, reiniciarPrograma, borrarTodo, restaurarEstado, marcarRespaldo, guardarRutina,
+      nuevaCombinacion, reemplazarMenu, alternarCompra, limpiarCompras, reiniciarPrograma, borrarTodo, restaurarEstado, marcarRespaldo, guardarSesionEnCurso, guardarRutina,
     }),
     [estado, listo, semana, menuActual, guardarPerfil, actualizarPerfil, actualizarCocina, alternarClase, alternarSesion,
-      cambiarCaminata, nuevaCombinacion, reemplazarMenu, alternarCompra, limpiarCompras, reiniciarPrograma, borrarTodo, restaurarEstado, marcarRespaldo, guardarRutina],
+      cambiarCaminata, nuevaCombinacion, reemplazarMenu, alternarCompra, limpiarCompras, reiniciarPrograma, borrarTodo, restaurarEstado, marcarRespaldo, guardarSesionEnCurso, guardarRutina],
   );
 
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;

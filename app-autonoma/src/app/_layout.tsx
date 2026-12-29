@@ -21,7 +21,10 @@ export default function RootLayout() {
   };
   useEffect(() => {
     // La interfaz es solo en español; en web el documento debe declararlo para los lectores de pantalla.
-    if (Platform.OS === 'web' && typeof document !== 'undefined') document.documentElement.lang = 'es';
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    document.documentElement.lang = 'es';
+    document.addEventListener('keydown', teclasDeOpciones);
+    return () => document.removeEventListener('keydown', teclasDeOpciones);
   }, []);
   return (
     <AppStateProvider>
@@ -31,6 +34,29 @@ export default function RootLayout() {
       </ThemeProvider>
     </AppStateProvider>
   );
+}
+
+/**
+ * En web, react-native-web solo acepta la barra espaciadora en los botones. Aquí se agrega a radios y casillas, y las
+ * flechas para moverse dentro de un grupo de radios, que es lo que espera quien usa teclado.
+ */
+function teclasDeOpciones(e: KeyboardEvent) {
+  const nodo = e.target as HTMLElement | null;
+  const rol = nodo?.getAttribute?.('role');
+  if (!nodo || (rol !== 'radio' && rol !== 'checkbox')) return;
+  if (e.key === ' ') {
+    e.preventDefault();
+    nodo.click();
+    return;
+  }
+  const paso = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+  if (rol !== 'radio' || paso === 0) return;
+  const radios = [...(nodo.closest('[role="radiogroup"]')?.querySelectorAll<HTMLElement>('[role="radio"]') ?? [])];
+  if (radios.length < 2) return;
+  e.preventDefault();
+  const destino = radios[(radios.indexOf(nodo) + paso + radios.length) % radios.length];
+  destino.focus();
+  destino.click();
 }
 
 function Navegacion() {

@@ -1,43 +1,27 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type ScrollView } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { AVISO_HIPOGLUCEMIA, CALENTAMIENTO, CONSEJOS_SESION, PROGRAMAS, SENALES_DETENERSE, VUELTA_CALMA } from '@/content/ejercicios';
+import { useIrA } from '@/hooks/use-ir-a';
 import { usePaleta } from '@/hooks/use-paleta';
 import { siguientePendiente } from '@/logic/avance';
+import { sesionVigente } from '@/logic/estado';
 import { claveSesion, resolverEjercicio, semanaVigente, sesionesDeSemana, vueltasDeSesion } from '@/logic/programa';
 import { catalogoCompleto, CUIDADO_PROPIO, esSesionPropia, letraSesionPropia, sesionesPropias } from '@/logic/propio';
+import { textosConfirmacion } from '@/logic/seguridad';
 import { useApp } from '@/state/app-state';
-import { accesoEjercicio } from '@/state/derivados';
+import { accesoEjercicio, programaTerminado } from '@/state/derivados';
 import { Cronometro } from '@/ui/cronometro';
 import { Aviso, Boton, Chip, Etiqueta, Fila, Opciones, Pantalla, Pequeno, Subtitulo, Tarjeta, Texto, Titulo } from '@/ui/kit';
 import { MantenerPantalla } from '@/ui/mantener-pantalla';
 
 export default function DetalleSesion() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { estado, semana, alternarSesion } = useApp();
+  const { estado, semana, alternarSesion, guardarSesionEnCurso } = useApp();
   const p = usePaleta();
-  const [vuelta, setVuelta] = useState(1);
-  const [hechos, setHechos] = useState<Record<string, boolean>>({});
-  // Para desplazar la pantalla al siguiente ejercicio al marcar uno como hecho: cada bloque se mide en el momento de
-  // desplazarse (no al montarse), porque marcar un ejercicio cambia la altura de su tarjeta y corre las siguientes.
-  const scrollRef = useRef<ScrollView>(null);
-  const bloques = useRef<Record<string, View | null>>({});
-  const registrar = (clave: string) => (nodo: View | null) => {
-    bloques.current[clave] = nodo;
-  };
-  const irA = (clave: string) => {
-    // Un instante después, para que el estado nuevo (chip «Hecho», vuelta siguiente) ya esté pintado.
-    setTimeout(() => {
-      const nodo = bloques.current[clave];
-      const scroll = scrollRef.current;
-      if (!nodo || !scroll) return;
-      const contenido = scroll.getInnerViewNode?.() ?? scroll;
-      nodo.measureLayout(contenido, (_x, y) => scroll.scrollTo({ y: Math.max(0, y - Spacing.s), animated: true }), () => undefined);
-    }, 60);
-  };
+  const { scrollRef, registrar, irA } = useIrA();
   if (!estado.perfil) return <Redirect href="/bienvenida" />;
   const perfil = estado.perfil;
   const programa = PROGRAMAS[perfil.ejercicio.programa];
@@ -46,31 +30,49 @@ export default function DetalleSesion() {
   const propia = esSesionPropia(String(id));
   const sesion = (propia ? sesionesPropias(perfil.rutina, semana) : sesionesDeSemana(programa, semana)).find((s) => s.id === String(id));
   if (!sesion || !accesoEjercicio(perfil)) {
+    const pendiente = sesion !== undefined && perfil.seguridad.ejercicio === 'requiere_confirmacion';
     return (
       <Pantalla conBarra={false}>
-        <Texto>Esta sesión no está disponible.</Texto>
+        <Titulo>Esta sesión no está disponible</Titulo>
+        {pendiente ? (
+          <>
+            <Aviso tipo="info">
+              <Texto>Falta un paso: cuando {textosConfirmacion(perfil.seguridad, 'ejercicio').pendiente}, márcalo en Perfil y las sesiones se activan.</Texto>
+            </Aviso>
+            <Boton titulo="Ir a Perfil" variante="secundario" onPress={() => router.replace('/perfil')} />
+          </>
+        ) : (
+          <Boton titulo="Ir a Ejercicio" variante="secundario" onPress={() => router.replace('/ejercicio')} />
+        )}
       </Pantalla>
     );
   }
   const vueltas = vueltasDeSesion(sesion, perfil.ejercicio.minutos);
   const clave = claveSesion(semana, sesion.id);
   const hecha = Boolean(estado.sesionesHechas[clave]);
+  // Lo marcado se guarda en el estado de la app: sobrevive a recargar, a una llamada o a salir y volver a entrar.
+  const claveEnCurso = `${perfil.ejercicio.programa}|${clave}`;
+  const enCurso = sesionVigente(estado.sesionEnCurso, claveEnCurso, Date.now());
+  const vuelta = Math.min(vueltas, enCurso?.vuelta ?? 1);
+  const hechos = enCurso?.hechos ?? {};
+  const guardar = (v: number, h: Record<string, boolean>) => guardarSesionEnCurso({ clave: claveEnCurso, vuelta: v, hechos: h, momento: Date.now() });
+  const setVuelta = (v: number) => guardar(v, hechos);
   const claveItem = (i: number) => `${vuelta}-${i}`;
   const completadosEstaVuelta = sesion.items.filter((_, i) => hechos[claveItem(i)]).length;
   /** Marca o desmarca un ejercicio; al marcar, la pantalla pasa al siguiente pendiente, a la vuelta siguiente o a la vuelta a la calma. */
   const marcar = (i: number, listo: boolean) => {
-    const nuevos = { ...hechos, [claveItem(i)]: !listo };
-    setHechos(nuevos);
+    const nuevos = { ...hechos };
+    if (listo) delete nuevos[claveItem(i)];
+    else nuevos[claveItem(i)] = true;
+    const siguiente = listo ? i : siguientePendiente(sesion.items.map((_, j) => Boolean(nuevos[claveItem(j)])), i);
+    const pasa = siguiente === null && vuelta < vueltas;
+    guardar(pasa ? vuelta + 1 : vuelta, nuevos);
     if (listo) return;
-    const siguiente = siguientePendiente(sesion.items.map((_, j) => Boolean(nuevos[claveItem(j)])), i);
-    if (siguiente !== null) irA(`ejercicio-${siguiente}`);
-    else if (vuelta < vueltas) {
-      setVuelta(vuelta + 1);
-      irA('vueltas');
-    } else irA('calma');
+    irA(siguiente !== null ? `ejercicio-${siguiente}` : pasa ? 'vueltas' : 'calma');
   };
   const terminar = () => {
     alternarSesion(clave);
+    if (!hecha) guardarSesionEnCurso(null);
     // Al terminar, se vuelve a donde se abrió la sesión (Hoy o Ejercicio), que ya la muestra como hecha.
     if (!hecha) {
       if (router.canGoBack()) router.back();
@@ -84,7 +86,7 @@ export default function DetalleSesion() {
       {/* La pantalla se usa con las manos ocupadas durante 10 a 30 minutos: no debe apagarse sola. */}
       <MantenerPantalla />
       <View style={{ gap: Spacing.s }}>
-        <Etiqueta>{propia ? (perfil.rutina?.nombre ?? 'Mi rutina') : programa.nombre} · semana {semanaVigente(semana)}</Etiqueta>
+        <Etiqueta>{propia ? (perfil.rutina?.nombre ?? 'Mi rutina') : programa.nombre} · {programaTerminado(semana) ? 'última progresión' : `semana ${semanaVigente(semana)}`}</Etiqueta>
         <Titulo>{sesion.nombre}</Titulo>
         <Fila>
           {!propia ? <Chip texto={`${perfil.ejercicio.minutos} minutos`} tono="acento" /> : null}

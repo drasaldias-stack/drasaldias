@@ -45,23 +45,40 @@ export type Perfil = {
   objetivo: Objetivo | null;
   /** Datos corporales usados para calcular la sugerencia; null si nunca se ingresaron. */
   datos: DatosCalculo | null;
+  /** La persona eligió seguir sin objetivo: Menú muestra una tarjeta corta en vez del formulario abierto. */
+  objetivoOmitido: boolean;
 };
+
+/** Avance dentro de una sesión de ejercicio sin terminar, para no perderlo al recargar o salir de la pantalla. */
+export type SesionEnCurso = {
+  /** Programa, semana y sesión a la que pertenece. */
+  clave: string;
+  vuelta: number;
+  /** Ejercicios marcados, con clave `${vuelta}-${índice}`. */
+  hechos: Record<string, boolean>;
+  /** Momento de la última marca (milisegundos); pasado un rato se descarta. */
+  momento: number;
+};
+const HORAS_SESION_EN_CURSO = 6;
+export const sesionVigente = (s: SesionEnCurso | null, clave: string, ahora: number): SesionEnCurso | null =>
+  s !== null && s.clave === clave && ahora - s.momento >= 0 && ahora - s.momento < HORAS_SESION_EN_CURSO * 3600000 ? s : null;
 
 export type EstadoApp = {
   version: 1;
   perfil: Perfil | null;
   clasesVistas: Record<string, string>;
   sesionesHechas: Record<string, string>;
-  /** Días de caminata cumplidos por semana del programa (clave: semana 1 a 12). */
+  /** Días de caminata cumplidos por semana (clave: semana desde el inicio; sigue contando después de la 12). */
   caminatas: Record<string, number>;
   menu: { semana: number; regeneracion: number; menu: Menu } | null;
   /** Ítems marcados en la lista de compras, con clave `${semana}|${item}`. */
   compras: Record<string, boolean>;
   /** Fecha (AAAA-MM-DD) del último código de respaldo creado, o null. Viaja dentro del código. */
   respaldo: { ultimo: string | null };
+  sesionEnCurso: SesionEnCurso | null;
 };
 
-export const VACIO: EstadoApp = { version: 1, perfil: null, clasesVistas: {}, sesionesHechas: {}, caminatas: {}, menu: null, compras: {}, respaldo: { ultimo: null } };
+export const VACIO: EstadoApp = { version: 1, perfil: null, clasesVistas: {}, sesionesHechas: {}, caminatas: {}, menu: null, compras: {}, respaldo: { ultimo: null }, sesionEnCurso: null };
 
 export const COCINA_INICIAL: PreferenciasCocina = { personas: 1, minutos: 90, equipos: ['horno', 'microondas'], patron: 'omnivoro', exclusiones: [] };
 export const EJERCICIO_INICIAL: PreferenciasEjercicio = { programa: 'desde_cero', minutos: 20, materiales: ['silla'] };
@@ -121,6 +138,11 @@ export function normalizarDatos(d: unknown): DatosCalculo | null {
   return datosValidos(candidato) ? candidato : null;
 }
 
+function normalizarSesionEnCurso(s: unknown): SesionEnCurso | null {
+  if (!esObjeto(s) || !esString(s.clave) || !esNumero(s.vuelta) || s.vuelta < 1 || !esNumero(s.momento)) return null;
+  return { clave: s.clave, vuelta: Math.floor(s.vuelta), hechos: registro(s.hechos, esTrue), momento: s.momento };
+}
+
 /**
  * Valida lo guardado antes de usarlo. Un perfil sin fecha de inicio o sin resultado de seguridad
  * vuelve al estado inicial; cualquier otro campo inválido vuelve a su valor inicial sin perder el resto.
@@ -160,6 +182,7 @@ export function normalizar(crudo: unknown): EstadoApp {
       rutina: normalizarRutina(p.rutina),
       objetivo: normalizarObjetivo(p.objetivo),
       datos: normalizarDatos(p.datos),
+      objetivoOmitido: p.objetivoOmitido === true,
     };
   }
   const m = crudo.menu;
@@ -176,5 +199,6 @@ export function normalizar(crudo: unknown): EstadoApp {
     menu,
     compras: registro(crudo.compras, esTrue),
     respaldo: { ultimo: esObjeto(crudo.respaldo) && esFechaISO(crudo.respaldo.ultimo) ? crudo.respaldo.ultimo : null },
+    sesionEnCurso: normalizarSesionEnCurso(crudo.sesionEnCurso),
   };
 }

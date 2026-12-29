@@ -164,8 +164,8 @@ export function EditorObjetivo({
         </Aviso>
       ) : null}
       <Fila style={{ alignItems: 'flex-start' }}>
-        <Campo><CampoTexto etiqueta="Calorías al día (kcal)" valor={kcal} onCambio={setKcal} numerico placeholder="Por ejemplo, 1500" /></Campo>
-        <Campo><CampoTexto etiqueta="Proteína al día (g)" valor={proteina} onCambio={setProteina} numerico placeholder="Por ejemplo, 90" /></Campo>
+        <Campo><CampoTexto etiqueta="Calorías al día (kcal)" valor={kcal} onCambio={setKcal} numerico placeholder="Ej.: 1500" /></Campo>
+        <Campo><CampoTexto etiqueta="Proteína al día (g)" valor={proteina} onCambio={setProteina} numerico placeholder="Ej.: 90" /></Campo>
       </Fila>
       <Opciones<OrigenObjetivo>
         etiqueta="¿De dónde salen estos números?"

@@ -247,7 +247,7 @@ export default function MenuSemana() {
                 <Chip texto={`${c.minutosActivos + (doble ? 5 : 0)} min activos`} />
               </Fila>
               <Pressable
-                accessibilityRole="link"
+                accessibilityRole="button"
                 accessibilityLabel={`Ver receta: ${c.nombre}`}
                 onPress={() => router.push(`/receta/${c.id}`)}
                 style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.s, minHeight: 44 }}>

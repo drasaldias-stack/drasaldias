@@ -64,30 +64,33 @@ export function Cronometro({ segundos }: { segundos: number }) {
   const hito = terminado ? 'Tiempo cumplido' : corriendo && restante <= 10 ? 'Quedan 10 segundos' : corriendo ? 'Cronómetro en marcha' : '';
 
   return (
-    <View style={estilos.fila}>
-      <Text accessibilityLiveRegion="polite" style={estilos.oculto}>{hito}</Text>
-      <Text
-        accessibilityLabel={`${restante} segundos`}
-        style={[estilos.numero, { color: terminado ? p.ok : p.ink }]}>
-        {restante}
-        <Text style={[estilos.unidad, { color: terminado ? p.ok : p.ink2 }]}>{terminado ? ' s · Tiempo cumplido' : ' s'}</Text>
-      </Text>
-      <View style={estilos.botones}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={alternar}
-          style={({ pressed }) => [estilos.boton, { backgroundColor: p.accent, opacity: pressed ? 0.85 : 1 }]}>
-          <Text style={[estilos.botonTexto, { color: p.accentInk }]}>{etiqueta}</Text>
-        </Pressable>
-        {restante !== segundos ? (
+    <View style={{ gap: Spacing.xs }}>
+      <View style={estilos.fila}>
+        <Text
+          accessibilityLabel={`${restante} segundos`}
+          style={[estilos.numero, { color: terminado ? p.ok : p.ink }]}>
+          {restante}
+          <Text style={[estilos.unidad, { color: p.ink2 }]}> s</Text>
+        </Text>
+        <View style={estilos.botones}>
           <Pressable
             accessibilityRole="button"
-            onPress={reiniciar}
-            style={({ pressed }) => [estilos.boton, { borderWidth: 1, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
-            <Text style={[estilos.botonTexto, { color: p.accent }]}>Reiniciar</Text>
+            onPress={alternar}
+            style={({ pressed }) => [estilos.boton, { backgroundColor: p.accent, opacity: pressed ? 0.85 : 1 }]}>
+            <Text style={[estilos.botonTexto, { color: p.accentInk }]}>{etiqueta}</Text>
           </Pressable>
-        ) : null}
+          {restante !== segundos ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={reiniciar}
+              style={({ pressed }) => [estilos.boton, { borderWidth: 1, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
+              <Text style={[estilos.botonTexto, { color: p.accent }]}>Reiniciar</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
+      {/* Línea siempre presente, con su alto reservado: si apareciera al final, correría el botón que la persona va a tocar. */}
+      <Text accessibilityLiveRegion="polite" style={[estilos.hito, { color: terminado ? p.ok : p.ink2 }]}>{hito}</Text>
     </View>
   );
 }
@@ -95,7 +98,7 @@ export function Cronometro({ segundos }: { segundos: number }) {
 const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.m, flexWrap: 'wrap' },
   numero: { fontSize: 44, lineHeight: 50, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  oculto: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
+  hito: { fontSize: 15, lineHeight: 20, minHeight: 20, fontWeight: '600' },
   unidad: { fontSize: 20, fontWeight: '600' },
   botones: { flexDirection: 'row', gap: Spacing.s, flexWrap: 'wrap' },
   boton: { minHeight: 44, paddingHorizontal: Spacing.l, borderRadius: Radius.s, alignItems: 'center', justifyContent: 'center' },

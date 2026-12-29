@@ -6,7 +6,7 @@ import { Spacing } from '@/constants/theme';
 import { useIrA } from '@/hooks/use-ir-a';
 import { usePaleta } from '@/hooks/use-paleta';
 import { hoyISO } from '@/logic/programa';
-import { evaluarSeguridad } from '@/logic/seguridad';
+import { declaroInsulina, evaluarSeguridad } from '@/logic/seguridad';
 import type { DatosCalculo, Objetivo, PreferenciasCocina, PreferenciasEjercicio, RespuestasSeguridad, ResultadoSeguridad } from '@/logic/tipos';
 import { COCINA_INICIAL, EJERCICIO_INICIAL, useApp } from '@/state/app-state';
 import { EditorCocina, EditorEjercicio } from '@/ui/editores';
@@ -207,7 +207,7 @@ export default function Bienvenida() {
           onPress={() => {
             if (pendientes.length > 0) {
               setIntento(true);
-              irA(pendientes[0].clave);
+              irA(pendientes[0].clave, true);
               return;
             }
             const seg = evaluarSeguridad(respuestas as RespuestasSeguridad);
@@ -249,6 +249,7 @@ export default function Bienvenida() {
         </Pantalla>
       );
     }
+    const quedaPendiente = resultado.ejercicio === 'requiere_confirmacion' || resultado.alimentacion === 'requiere_confirmacion';
     return (
       <Pantalla key={paso}>
         <Titulo>Lo que debes saber</Titulo>
@@ -260,16 +261,20 @@ export default function Bienvenida() {
             <Texto>Con estas respuestas no hay restricciones: el ejercicio y los menús quedan activos sin confirmaciones pendientes. Revisa que hayas contestado bien antes de guardar.</Texto>
           </Aviso>
         ) : null}
-        {revisar && perfilActual?.seguridad.motivos.ejercicio.includes('insulina') && !resultado.motivos.ejercicio.includes('insulina') ? (
+        {revisar && perfilActual && declaroInsulina(perfilActual.seguridad) && respuestas.insulinaSulfonilurea === false ? (
           <Aviso tipo="alerta">
             <Texto>Antes indicaste que usas insulina o sulfonilureas y ahora no. Si guardas, la app deja de mostrarte los avisos sobre la glucosa.</Texto>
           </Aviso>
         ) : null}
-        <Texto tono="suave">
-          {revisar
-            ? 'Las secciones pendientes de confirmación se activan desde Perfil. Si cambió lo que debes confirmar, tendrás que marcarlo de nuevo.'
-            : 'Puedes seguir y usar lo que está disponible para ti. Las secciones pendientes de confirmación se activan desde Perfil.'}
-        </Texto>
+        {!revisar || quedaPendiente ? (
+          <Texto tono="suave">
+            {[
+              !revisar ? 'Puedes seguir y usar lo que está disponible para ti.' : null,
+              quedaPendiente ? 'Las secciones pendientes de confirmación se activan desde Perfil.' : null,
+              revisar ? 'Si cambió lo que debes confirmar, tendrás que marcarlo de nuevo.' : null,
+            ].filter(Boolean).join(' ')}
+          </Texto>
+        ) : null}
         <Boton titulo={revisar ? 'Guardar respuestas' : 'Continuar'} onPress={() => siguienteTrasSeguridad(resultado)} />
         <Boton titulo="Corregir respuestas" variante="secundario" onPress={() => setPaso('seguridad')} />
       </Pantalla>

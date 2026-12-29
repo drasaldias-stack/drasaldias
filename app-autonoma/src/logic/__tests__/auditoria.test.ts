@@ -7,8 +7,9 @@ import { FORMATOS_VENTA } from '../../content/formatos';
 import { duracionClase } from '../clases';
 import { listaCompras } from '../compras';
 import { normalizar, sesionVigente, VACIO } from '../estado';
-import { generarMenu, menuCompatible, type Menu } from '../menu';
+import { cambiarComponente, generarMenu, menuCompatible, repararMenu, type Menu } from '../menu';
 import { consumoSemanal } from '../porciones';
+import { declaroInsulina, evaluarSeguridad } from '../seguridad';
 import type { Exclusion, PreferenciasCocina } from '../tipos';
 
 const prefs: PreferenciasCocina = { personas: 1, minutos: 120, equipos: ['horno', 'olla', 'microondas'], patron: 'omnivoro', exclusiones: [] };
@@ -81,4 +82,45 @@ test('lista de compras: un producto no aparece a la vez con cantidad y en la des
     comprobadas++;
   }
   assert.ok(comprobadas > 0);
+});
+
+test('aliños: ninguna combinación de exclusiones deja a la persona sin menú por falta de aliño', () => {
+  const todas = [...new Set(COMPONENTES.filter((c) => c.rol === 'salsa').flatMap((c) => c.contiene))];
+  assert.ok(todas.length >= 4);
+  for (const patron of ['omnivoro', 'vegetariano'] as const)
+    for (const equipos of [['horno', 'microondas'], ['cocinilla'], ['microondas'], ['licuadora']] as PreferenciasCocina['equipos'][]) {
+      const r = generarMenu({ ...prefs, patron, equipos, exclusiones: todas }, COMPONENTES, 3);
+      assert.ok(r.ok || r.rolSinOpciones !== 'salsa', `${patron} ${equipos.join('+')}`);
+    }
+  assert.ok(generarMenu({ ...prefs, equipos: ['horno', 'microondas'], exclusiones: ['mostaza', 'lacteos', 'cebolla'] }, COMPONENTES, 3).ok);
+});
+
+test('menú guardado: al corregir un aliño se conservan las demás recetas', () => {
+  const r = generarMenu(prefs, COMPONENTES, 1);
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  const elegido = cambiarComponente(r.menu, prefs, COMPONENTES, 'proteina', r.menu.porRol.proteina.elecciones[0].id) ?? r.menu;
+  const vinagreta = componentePorId('s_vinagreta')!;
+  const viejo: Menu = { ...elegido, porRol: { ...elegido.porRol, salsa: { ...elegido.porRol.salsa, minutos: vinagreta.minutosActivos, elecciones: [{ id: 's_vinagreta', doble: false }] } } };
+  const sinMostaza = { ...prefs, exclusiones: ['mostaza'] as Exclusion[] };
+  const nuevo = repararMenu(viejo, sinMostaza, COMPONENTES);
+  assert.ok(nuevo && menuCompatible(nuevo, sinMostaza, COMPONENTES));
+  for (const rol of ['proteina', 'carbohidrato', 'verdura', 'desayuno', 'once'] as const)
+    assert.deepEqual(nuevo.porRol[rol].elecciones, viejo.porRol[rol].elecciones, rol);
+});
+
+test('insulina: se reconoce aunque el embarazo ya haya bloqueado las secciones', () => {
+  const base = { mayorEdad: true, embarazoLactancia: false, conductaAlimentaria: false, insulinaSulfonilurea: false, sintomasEsfuerzo: false, enfermedadConocida: false };
+  assert.equal(declaroInsulina(evaluarSeguridad(base)), false);
+  assert.equal(declaroInsulina(evaluarSeguridad({ ...base, embarazoLactancia: true })), false);
+  for (const extra of [{}, { embarazoLactancia: true }, { conductaAlimentaria: true }])
+    assert.equal(declaroInsulina(evaluarSeguridad({ ...base, insulinaSulfonilurea: true, ...extra })), true, JSON.stringify(extra));
+});
+
+test('marcas antiguas: lo hecho después de la semana 12 vuelve a su semana según la fecha', () => {
+  const perfil = { nombre: '', inicio: '2026-09-01', seguridad: evaluarSeguridad({ mayorEdad: true, embarazoLactancia: false, conductaAlimentaria: false, insulinaSulfonilurea: false, sintomasEsfuerzo: false, enfermedadConocida: false }) };
+  // 2026-11-18 cae en la semana 12 y 2026-12-02 en la 14.
+  const e = normalizar({ ...VACIO, perfil, sesionesHechas: { '3-A': '2026-09-16', '12-A': '2026-11-18', '12-B': '2026-12-02', '12-mi-p1': '2026-12-02' } });
+  assert.deepEqual(e.sesionesHechas, { '3-A': '2026-09-16', '12-A': '2026-11-18', '14-B': '2026-12-02', '14-mi-p1': '2026-12-02' });
+  assert.deepEqual(normalizar(e).sesionesHechas, e.sesionesHechas);
 });

@@ -291,6 +291,24 @@ export function menuCompatible(menu: Menu, prefs: PreferenciasCocina, catalogo: 
   );
 }
 
+/**
+ * Cambia solo las recetas de un menú guardado que ya no respetan los filtros y conserva el resto, incluidas las que la
+ * persona eligió a mano. Devuelve null si no alcanza con eso y hay que armar el menú de nuevo.
+ */
+export function repararMenu(menu: Menu, prefs: PreferenciasCocina, catalogo: Componente[]): Menu | null {
+  let m = menu;
+  for (const rol of ORDEN_ROLES) {
+    for (const e of menu.porRol[rol].elecciones) {
+      const c = catalogo.find((x) => x.id === e.id);
+      if (c && esCompatible(c, prefs)) continue;
+      const nuevo = cambiarComponente(m, prefs, catalogo, rol, e.id);
+      if (!nuevo) return null;
+      m = nuevo;
+    }
+  }
+  return menuCompatible(m, prefs, catalogo) ? m : null;
+}
+
 /** Menú válido para el catálogo actual (los ids siguen existiendo). */
 const esObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 

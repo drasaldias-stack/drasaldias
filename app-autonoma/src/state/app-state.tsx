@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { COMPONENTES } from '@/content/componentes';
 import { normalizar, VACIO, type EstadoApp, type Perfil, type SesionEnCurso } from '@/logic/estado';
-import { generarMenu, menuVigente, type Menu, type ResultadoMenu, menuCompatible } from '@/logic/menu';
+import { generarMenu, menuVigente, type Menu, type ResultadoMenu, menuCompatible, repararMenu } from '@/logic/menu';
 import { hoyISO, semanaDelPrograma, semanaMarcas } from '@/logic/programa';
 import { esMarcaPropia, idSesionPropia } from '@/logic/propio';
 import type { PreferenciasCocina, RutinaPropia } from '@/logic/tipos';
@@ -94,7 +94,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const p = estado.perfil;
     if (!p) return null;
     const m = estado.menu;
-    if (m && m.semana === semana && menuVigente(m.menu, COMPONENTES) && menuCompatible(m.menu, p.cocina, COMPONENTES)) return { ok: true, menu: m.menu };
+    if (m && m.semana === semana && menuVigente(m.menu, COMPONENTES)) {
+      const menu = menuCompatible(m.menu, p.cocina, COMPONENTES) ? m.menu : repararMenu(m.menu, p.cocina, COMPONENTES);
+      if (menu) return { ok: true, menu };
+    }
     return generarMenu(p.cocina, COMPONENTES, semana * 100 + (m?.semana === semana ? m.regeneracion : 0));
   }, [estado.perfil, estado.menu, semana]);
 
@@ -208,7 +211,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         for (const [k, v] of Object.entries(e.sesionesHechas)) {
           if (!esMarcaPropia(k) || vigentes.has(k.slice(k.indexOf('-') + 1))) hechas[k] = v;
         }
-        return { ...e, perfil: { ...e.perfil, rutina: r }, sesionesHechas: hechas };
+        // Las marcas de la sesión en curso van por posición: con otros ejercicios quedarían en uno que no se hizo.
+        const sesionEnCurso = e.sesionEnCurso && esMarcaPropia(e.sesionEnCurso.clave) ? null : e.sesionEnCurso;
+        return { ...e, perfil: { ...e.perfil, rutina: r }, sesionesHechas: hechas, sesionEnCurso };
       }),
     [],
   );

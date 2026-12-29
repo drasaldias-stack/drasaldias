@@ -72,7 +72,7 @@ export default function DetalleSesion() {
   };
   const terminar = () => {
     alternarSesion(clave);
-    if (!hecha) guardarSesionEnCurso(null);
+    if (!hecha && enCurso) guardarSesionEnCurso(null);
     // Al terminar, se vuelve a donde se abrió la sesión (Hoy o Ejercicio), que ya la muestra como hecha.
     if (!hecha) {
       if (router.canGoBack()) router.back();

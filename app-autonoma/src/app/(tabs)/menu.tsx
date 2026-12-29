@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { COMPONENTES, componentePorId } from '@/content/componentes';
 import { usePaleta } from '@/hooks/use-paleta';
+import { listaCompras } from '@/logic/compras';
 import { cambiarComponente, MINUTOS_ORGANIZACION, ordenSesion } from '@/logic/menu';
 import { redondearKcal, redondearProteina } from '@/logic/nutricion';
 import { NOMBRE_COMIDA, objetivoPorComida } from '@/logic/objetivo';
@@ -38,7 +39,6 @@ export default function MenuSemana() {
   const [confirmarOtra, setConfirmarOtra] = useState(false);
   const [sinAlternativa, setSinAlternativa] = useState<string | null>(null);
   const prefs = perfil.cocina;
-  const hayCompras = Object.keys(estado.compras).some((k) => k.startsWith(`${semana}|`));
   const objetivo = perfil.objetivo;
 
   if (!accesoMenu(perfil)) {
@@ -109,7 +109,7 @@ export default function MenuSemana() {
         {objetivo.origen === 'profesional' ? 'Indicado por tu profesional' : 'Calculado con la app como punto de partida, no una indicación médica'} · repartido en{' '}
         {COMIDAS.map((c) => `${NOMBRE_COMIDA[c].toLowerCase()} ${metas[c].kcal} kcal y ${metas[c].proteina} g`).join(', ')}. Las porciones de abajo están ajustadas a este objetivo.
       </Pequeno>
-      {conInsulina || conEnfermedad ? <Pequeno tono="alerta">Confirma estas cantidades con tu médico antes de seguirlas.</Pequeno> : null}
+      {objetivo.origen !== 'profesional' && (conInsulina || conEnfermedad) ? <Pequeno tono="alerta">Confirma estas cantidades con tu médico antes de seguirlas.</Pequeno> : null}
       {editandoObjetivo ? (
         <>
           <Separador />
@@ -159,6 +159,11 @@ export default function MenuSemana() {
 
   const plan = menuActual?.ok ? planDelDia(menuActual.menu, COMPONENTES, objetivo) : null;
   const consumo = menuActual?.ok ? consumoSemanal(menuActual.menu, COMPONENTES, objetivo) : null;
+  // Solo cuentan los productos de la lista vigente: las marcas de un menú anterior siguen guardadas.
+  const hayCompras =
+    menuActual?.ok && consumo
+      ? listaCompras(menuActual.menu, COMPONENTES, prefs.personas, consumo).categorias.some((c) => c.items.some((i) => estado.compras[`${semana}|${i.clave}`]))
+      : false;
   const avisos = plan ? avisosSemana(plan, COMPONENTES, prefs) : [];
   const nutricion = (n: { kcal: number; proteina: number }) => `≈ ${redondearKcal(n.kcal)} kcal · ${redondearProteina(n.proteina)} g de proteína`;
 

@@ -87,6 +87,14 @@ export function evaluarSeguridad(r: RespuestasSeguridad): ResultadoSeguridad {
   return { apta: true, alimentacion, ejercicio, motivos, bloqueos, mensajes };
 }
 
+const INICIO_MENSAJE_INSULINA = 'Con insulina o sulfonilureas';
+/**
+ * Si la persona declaró insulina o sulfonilureas. No basta con los motivos: si la sección ya estaba bloqueada por otra
+ * causa (por ejemplo, embarazo), el motivo no se agrega, pero el mensaje sí.
+ */
+export const declaroInsulina = (seg: ResultadoSeguridad): boolean =>
+  seg.motivos.ejercicio.includes('insulina') || seg.motivos.alimentacion.includes('insulina') || seg.mensajes.some((m) => m.startsWith(INICIO_MENSAJE_INSULINA));
+
 export type Confirmaciones = { ejercicio: boolean; alimentacion: boolean };
 
 /** Si una sección está disponible, considerando lo que la persona ya confirmó. */

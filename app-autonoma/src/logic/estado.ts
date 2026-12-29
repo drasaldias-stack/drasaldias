@@ -2,6 +2,7 @@ import { COMPONENTES } from '../content/componentes';
 import { PROGRAMAS } from '../content/ejercicios';
 import { menuVigente, type Menu } from './menu';
 import { datosValidos, objetivoValido } from './objetivo';
+import { claveSesion, semanaDelPrograma, SEMANAS_PROGRAMA } from './programa';
 import { normalizarPauta, normalizarRutina } from './propio';
 import {
   ACTIVIDADES,
@@ -138,6 +139,17 @@ export function normalizarDatos(d: unknown): DatosCalculo | null {
   return datosValidos(candidato) ? candidato : null;
 }
 
+/** Una versión anterior guardaba en la semana 12 todo lo hecho después: por su fecha, cada marca vuelve a su semana. */
+function marcasEnSuSemana(hechas: Record<string, string>, inicio: string | undefined): Record<string, string> {
+  if (!inicio) return hechas;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(hechas)) {
+    const real = k.startsWith(`${SEMANAS_PROGRAMA}-`) && esFechaISO(v) ? semanaDelPrograma(inicio, v) : 0;
+    out[real > SEMANAS_PROGRAMA ? claveSesion(real, k.slice(k.indexOf('-') + 1)) : k] = v;
+  }
+  return out;
+}
+
 function normalizarSesionEnCurso(s: unknown): SesionEnCurso | null {
   if (!esObjeto(s) || !esString(s.clave) || !esNumero(s.vuelta) || s.vuelta < 1 || !esNumero(s.momento)) return null;
   return { clave: s.clave, vuelta: Math.floor(s.vuelta), hechos: registro(s.hechos, esTrue), momento: s.momento };
@@ -194,7 +206,7 @@ export function normalizar(crudo: unknown): EstadoApp {
     version: 1,
     perfil,
     clasesVistas: registro(crudo.clasesVistas, esString),
-    sesionesHechas: registro(crudo.sesionesHechas, esString),
+    sesionesHechas: marcasEnSuSemana(registro(crudo.sesionesHechas, esString), perfil?.inicio),
     caminatas: registro(crudo.caminatas, esNumero),
     menu,
     compras: registro(crudo.compras, esTrue),

@@ -457,6 +457,19 @@ export const COMPONENTES: Componente[] = [
     pasos: ['Pon todo en un frasco con tapa y agita.', 'Usa una cucharada por porción.'],
   },
   {
+    // Sin alérgenos ni equipamiento: así ninguna combinación de exclusiones deja a la persona sin aliño y sin menú.
+    id: 's_limon', nombre: 'Aliño de limón, orégano y aceite de oliva', rol: 'salsa',
+    patrones: ['omnivoro', 'vegetariano'], equipos: ['sin_coccion'], contiene: [],
+    minutosActivos: 5, minutosTotales: 5, refrigeradorDias: 5, congelable: false, frio: true, porciones: 5,
+    ingredientes: [
+      { nombre: 'Aceite de oliva', cantidad: 40, unidad: 'ml', categoria: 'Despensa' },
+      { nombre: 'Limón', cantidad: 1, unidad: 'unidad', categoria: 'Verduras y frutas' },
+      { nombre: 'Orégano seco', cantidad: 1, unidad: 'cdta', categoria: 'Despensa', basico: true },
+      SAL,
+    ],
+    pasos: ['Pon todo en un frasco con tapa y agita antes de usar.', 'Usa una cucharada por porción.'],
+  },
+  {
     id: 's_yogur', nombre: 'Aliño de yogur con limón y eneldo', rol: 'salsa',
     patrones: ['omnivoro', 'vegetariano'], equipos: ['sin_coccion'], contiene: ['lacteos'],
     minutosActivos: 5, minutosTotales: 5, refrigeradorDias: 5, congelable: false, frio: true, porciones: 5,

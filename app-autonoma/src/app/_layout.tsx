@@ -37,16 +37,23 @@ export default function RootLayout() {
 }
 
 /**
- * En web, react-native-web solo acepta la barra espaciadora en los botones. Aquí se agrega a radios y casillas, y las
- * flechas para moverse dentro de un grupo de radios, que es lo que espera quien usa teclado.
+ * En web, react-native-web solo acepta la barra espaciadora en los botones y no abre con Enter los enlaces que no son <a>.
+ * Aquí se agregan Espacio en radios y casillas, las flechas dentro de un grupo de radios y Enter en esos enlaces.
  */
 function teclasDeOpciones(e: KeyboardEvent) {
   const nodo = e.target as HTMLElement | null;
   const rol = nodo?.getAttribute?.('role');
-  if (!nodo || (rol !== 'radio' && rol !== 'checkbox')) return;
+  // Con Alt, Ctrl o Cmd es un atajo del navegador (por ejemplo, Alt y flecha para volver).
+  if (!nodo || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (rol === 'link' && e.key === 'Enter' && nodo.tagName !== 'A') {
+    if (!e.repeat) nodo.click();
+    return;
+  }
+  if (rol !== 'radio' && rol !== 'checkbox') return;
   if (e.key === ' ') {
     e.preventDefault();
-    nodo.click();
+    // Al mantener la tecla el sistema la repite: sin esto la casilla se marca y desmarca sola.
+    if (!e.repeat) nodo.click();
     return;
   }
   const paso = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;

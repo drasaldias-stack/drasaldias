@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { COMPONENTES, componentePorId } from '@/content/componentes';
 import { usePaleta } from '@/hooks/use-paleta';
+import { listaCompras } from '@/logic/compras';
 import { cambiarComponente, MINUTOS_ORGANIZACION, ordenSesion } from '@/logic/menu';
 import { redondearKcal, redondearProteina } from '@/logic/nutricion';
 import { NOMBRE_COMIDA, objetivoPorComida } from '@/logic/objetivo';
@@ -30,12 +31,12 @@ const NOMBRE_ROL: Record<Rol, string> = {
 const DIAS = ['Día 1', 'Día 2', 'Día 3', 'Día 4', 'Día 5'];
 
 export default function MenuSemana() {
-  const { estado, menuActual, actualizarCocina, actualizarPerfil, nuevaCombinacion, reemplazarMenu } = useApp();
+  const { estado, semana, menuActual, actualizarCocina, actualizarPerfil, nuevaCombinacion, reemplazarMenu } = useApp();
   const p = usePaleta();
   const perfil = estado.perfil!;
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
   const [editandoObjetivo, setEditandoObjetivo] = useState(false);
-  const [objetivoOmitido, setObjetivoOmitido] = useState(false);
+  const [confirmarOtra, setConfirmarOtra] = useState(false);
   const [sinAlternativa, setSinAlternativa] = useState<string | null>(null);
   const prefs = perfil.cocina;
   const objetivo = perfil.objetivo;
@@ -51,6 +52,7 @@ export default function MenuSemana() {
               : `Falta un paso: cuando ${textosConfirmacion(perfil.seguridad, 'alimentacion').pendiente}, márcalo en Perfil y esta sección se activa.`}
           </Texto>
         </Aviso>
+        {perfil.seguridad.alimentacion === 'requiere_confirmacion' ? <Boton titulo="Ir a Perfil" variante="secundario" onPress={() => router.push('/perfil')} /> : null}
       </Pantalla>
     );
   }
@@ -79,12 +81,15 @@ export default function MenuSemana() {
   );
 
   const metas = objetivo ? objetivoPorComida(objetivo) : null;
+  const conInsulina = perfil.seguridad.motivos.alimentacion.includes('insulina');
+  const conEnfermedad = perfil.seguridad.motivos.ejercicio.includes('enfermedad');
   const editorObjetivo = (
     <EditorObjetivo
       key={perfil.inicio}
       objetivo={perfil.objetivo}
       datos={perfil.datos}
-      conInsulina={perfil.seguridad.motivos.alimentacion.includes('insulina')}
+      conInsulina={conInsulina}
+      conEnfermedad={conEnfermedad}
       sinIntroduccion
       onCambio={(cambios, motivo) => {
         actualizarPerfil(cambios);
@@ -104,6 +109,7 @@ export default function MenuSemana() {
         {objetivo.origen === 'profesional' ? 'Indicado por tu profesional' : 'Calculado con la app como punto de partida, no una indicación médica'} · repartido en{' '}
         {COMIDAS.map((c) => `${NOMBRE_COMIDA[c].toLowerCase()} ${metas[c].kcal} kcal y ${metas[c].proteina} g`).join(', ')}. Las porciones de abajo están ajustadas a este objetivo.
       </Pequeno>
+      {objetivo.origen !== 'profesional' && (conInsulina || conEnfermedad) ? <Pequeno tono="alerta">Confirma estas cantidades con tu médico antes de seguirlas.</Pequeno> : null}
       {editandoObjetivo ? (
         <>
           <Separador />
@@ -114,11 +120,11 @@ export default function MenuSemana() {
         <Boton titulo="Cambiar objetivo" variante="secundario" icono="create-outline" onPress={() => setEditandoObjetivo(true)} />
       )}
     </Tarjeta>
-  ) : objetivoOmitido ? (
+  ) : perfil.objetivoOmitido ? (
     <Tarjeta>
       <Etiqueta>Tu objetivo diario</Etiqueta>
       <Texto>Sin objetivo, el menú muestra porciones base iguales para todas las personas.</Texto>
-      <Boton titulo="Definir objetivo" variante="secundario" icono="create-outline" onPress={() => setObjetivoOmitido(false)} />
+      <Boton titulo="Definir objetivo" variante="secundario" icono="create-outline" onPress={() => actualizarPerfil({ objetivoOmitido: false })} />
     </Tarjeta>
   ) : (
     <Tarjeta>
@@ -128,7 +134,7 @@ export default function MenuSemana() {
         Escribe cuántas calorías y cuánta proteína te indicó tu médico o nutricionista para el día, o calcula una sugerencia con tus datos. Con eso el menú ajusta las porciones de las cuatro comidas. Si lo dejas vacío, el menú muestra porciones base iguales para todas las personas.
       </Texto>
       {editorObjetivo}
-      <Boton titulo="Seguir sin objetivo por ahora" variante="secundario" onPress={() => setObjetivoOmitido(true)} />
+      <Boton titulo="Seguir sin objetivo por ahora" variante="secundario" onPress={() => actualizarPerfil({ objetivoOmitido: true })} />
     </Tarjeta>
   );
 
@@ -153,6 +159,11 @@ export default function MenuSemana() {
 
   const plan = menuActual?.ok ? planDelDia(menuActual.menu, COMPONENTES, objetivo) : null;
   const consumo = menuActual?.ok ? consumoSemanal(menuActual.menu, COMPONENTES, objetivo) : null;
+  // Solo cuentan los productos de la lista vigente: las marcas de un menú anterior siguen guardadas.
+  const hayCompras =
+    menuActual?.ok && consumo
+      ? listaCompras(menuActual.menu, COMPONENTES, prefs.personas, consumo).categorias.some((c) => c.items.some((i) => estado.compras[`${semana}|${i.clave}`]))
+      : false;
   const avisos = plan ? avisosSemana(plan, COMPONENTES, prefs) : [];
   const nutricion = (n: { kcal: number; proteina: number }) => `≈ ${redondearKcal(n.kcal)} kcal · ${redondearProteina(n.proteina)} g de proteína`;
 
@@ -215,7 +226,16 @@ export default function MenuSemana() {
                 </Pequeno>
               </Aviso>
             ) : null}
-            <Boton titulo="Otra combinación" variante="secundario" icono="refresh" onPress={nuevaCombinacion} />
+            {confirmarOtra ? (
+              <>
+                <Pequeno tono="alerta">Ya marcaste productos en la lista de compras de esta semana. Otra combinación cambia todo el menú y la lista, y no se puede volver a la actual.</Pequeno>
+                <Boton titulo="Sí, cambiar todo el menú" variante="peligro" onPress={() => { nuevaCombinacion(); setConfirmarOtra(false); }} />
+                <Boton titulo="Cancelar" variante="secundario" onPress={() => setConfirmarOtra(false)} />
+              </>
+            ) : (
+              <Boton titulo="Otra combinación" variante="secundario" icono="refresh" onPress={() => (hayCompras ? setConfirmarOtra(true) : nuevaCombinacion())} />
+            )}
+            <Boton titulo="Ver lista de compras" variante="secundario" icono="cart-outline" onPress={() => router.push('/compras')} />
           </Tarjeta>
 
           <Subtitulo>Qué cocinar, en este orden</Subtitulo>
@@ -227,7 +247,7 @@ export default function MenuSemana() {
                 <Chip texto={`${c.minutosActivos + (doble ? 5 : 0)} min activos`} />
               </Fila>
               <Pressable
-                accessibilityRole="link"
+                accessibilityRole="button"
                 accessibilityLabel={`Ver receta: ${c.nombre}`}
                 onPress={() => router.push(`/receta/${c.id}`)}
                 style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.s, minHeight: 44 }}>
@@ -262,7 +282,7 @@ export default function MenuSemana() {
                       {objetivo && comida.meta ? (
                         <Pequeno tono={corta ? 'alerta' : 'suave'}>
                           {nutricion(comida.total)}
-                          {corta ? ` (previstos ${comida.meta.kcal} · ${comida.meta.proteina})` : ''}
+                          {corta ? ` (previstos ${comida.meta.kcal} kcal · ${comida.meta.proteina} g)` : ''}
                         </Pequeno>
                       ) : null}
                     </Fila>

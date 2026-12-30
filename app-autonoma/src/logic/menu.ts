@@ -281,6 +281,34 @@ export function cambiarComponente(
   return armar(nuevas, menu.semilla, prefs.minutos, menu.excedePorHuevo === true && conRegla.includes(siguiente));
 }
 
+/** Si todo lo elegido en un menú guardado sigue siendo compatible con los filtros (por ejemplo, tras corregir un alérgeno del catálogo). */
+export function menuCompatible(menu: Menu, prefs: PreferenciasCocina, catalogo: Componente[]): boolean {
+  return ORDEN_ROLES.every((r) =>
+    menu.porRol[r].elecciones.every((e) => {
+      const c = catalogo.find((x) => x.id === e.id);
+      return c !== undefined && esCompatible(c, prefs);
+    }),
+  );
+}
+
+/**
+ * Cambia solo las recetas de un menú guardado que ya no respetan los filtros y conserva el resto, incluidas las que la
+ * persona eligió a mano. Devuelve null si no alcanza con eso y hay que armar el menú de nuevo.
+ */
+export function repararMenu(menu: Menu, prefs: PreferenciasCocina, catalogo: Componente[]): Menu | null {
+  let m = menu;
+  for (const rol of ORDEN_ROLES) {
+    for (const e of menu.porRol[rol].elecciones) {
+      const c = catalogo.find((x) => x.id === e.id);
+      if (c && esCompatible(c, prefs)) continue;
+      const nuevo = cambiarComponente(m, prefs, catalogo, rol, e.id);
+      if (!nuevo) return null;
+      m = nuevo;
+    }
+  }
+  return menuCompatible(m, prefs, catalogo) ? m : null;
+}
+
 /** Menú válido para el catálogo actual (los ids siguen existiendo). */
 const esObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 

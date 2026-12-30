@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { usePaleta } from '@/hooks/use-paleta';
+import { duracionClase } from '@/logic/clases';
 import { useApp } from '@/state/app-state';
 import { clasesConEstado } from '@/state/derivados';
 import { Chip, Etiqueta, Fila, Pantalla, Pequeno, Subtitulo, Tarjeta, Texto, Titulo } from '@/ui/kit';
@@ -27,7 +28,7 @@ export default function Clases() {
           accesible={liberada ? `Abrir clase ${clase.titulo}` : undefined}
           style={!liberada ? { opacity: 0.6 } : undefined}>
           <Fila style={{ justifyContent: 'space-between' }}>
-            <Etiqueta>Semana {clase.semana} · {clase.minutos} min{clase.videoUrl ? '' : ' de lectura'}</Etiqueta>
+            <Etiqueta>Semana {clase.semana} · {duracionClase(clase)}</Etiqueta>
             {vista ? <Chip texto="Vista" tono="ok" /> : liberada ? <Chip texto="Disponible" tono="acento" /> : (
               <Fila>
                 <Ionicons aria-hidden name="lock-closed-outline" size={14} color={p.ink2} />

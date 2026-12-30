@@ -11,7 +11,7 @@ import { avisoVolumen, letraSesionPropia, RUTINA_PLANTILLA } from '@/logic/propi
 import { textosConfirmacion } from '@/logic/seguridad';
 import type { Sesion } from '@/logic/tipos';
 import { useApp } from '@/state/app-state';
-import { accesoEjercicio, accesoMenu, resumenSemana } from '@/state/derivados';
+import { accesoEjercicio, accesoMenu, programaTerminado, resumenSemana } from '@/state/derivados';
 import { Aviso, Boton, Chip, Etiqueta, Fila, Pantalla, Pequeno, Subtitulo, Tarjeta, Texto, Titulo } from '@/ui/kit';
 import { AVISO_RUTINA, AVISO_RUTINA_CARGA, EditorRutina } from '@/ui/propio';
 
@@ -101,7 +101,7 @@ export default function Ejercicio() {
   return (
     <Pantalla>
       <View style={{ gap: Spacing.s }}>
-        <Etiqueta>Semana {sv} de {SEMANAS_PROGRAMA} · bloque {bloque} de 4</Etiqueta>
+        <Etiqueta>{programaTerminado(semana) ? 'Programa completado · última progresión' : `Semana ${sv} de ${SEMANAS_PROGRAMA} · bloque ${bloque} de 4`}</Etiqueta>
         <Titulo>{programa.nombre}</Titulo>
         <Texto tono="suave">{programa.paraQuien}</Texto>
         <Fila>
@@ -110,9 +110,15 @@ export default function Ejercicio() {
         </Fila>
       </View>
 
+      {perfil.seguridad.motivos.ejercicio.includes('insulina') ? (
+        <Aviso tipo="alerta">
+          <Pequeno tono="normal">{AVISO_HIPOGLUCEMIA}</Pequeno>
+        </Aviso>
+      ) : null}
+
       <Subtitulo>Sesiones de esta semana</Subtitulo>
       {sesiones.map(({ sesion, hecha }) => tarjetaSesion(sesion, hecha, `Sesión ${sesion.id}`))}
-      <Pequeno>Deja al menos un día entre sesiones de fuerza. Cada 3 semanas los ejercicios suben de nivel.</Pequeno>
+      <Pequeno>Deja al menos un día entre sesiones de fuerza.{programaTerminado(semana) ? '' : ' Cada 3 semanas los ejercicios suben de nivel.'}</Pequeno>
 
       <Tarjeta>
         <Fila>
@@ -163,11 +169,6 @@ export default function Ejercicio() {
         </Tarjeta>
       )}
 
-      {perfil.seguridad.motivos.ejercicio.includes('insulina') ? (
-        <Aviso tipo="alerta">
-          <Pequeno tono="normal">{AVISO_HIPOGLUCEMIA}</Pequeno>
-        </Aviso>
-      ) : null}
       <Aviso tipo="critico">
         <Pequeno tono="normal">{SENALES_DETENERSE}</Pequeno>
       </Aviso>

@@ -50,6 +50,8 @@ export function listaCompras(
 ): ListaCompras {
   const suma = new Map<string, ItemCompra>();
   const basicos = new Set<string>();
+  // Básicos medidos en cucharadas: si otra receta ya lleva ese producto a la lista, se suman ahí en vez de repetirlo.
+  const cucharadas = new Map<string, number>();
   for (const rol of ORDEN_ROLES) {
     for (const e of menu.porRol[rol].elecciones) {
       const c = catalogo.find((x) => x.id === e.id);
@@ -59,6 +61,9 @@ export function listaCompras(
       for (const ing of c.ingredientes) {
         if (ing.basico) {
           basicos.add(ing.nombre);
+          if (ing.unidad === 'cda' || ing.unidad === 'cdta') {
+            cucharadas.set(ing.nombre, (cucharadas.get(ing.nombre) ?? 0) + ing.cantidad * factor * (ing.unidad === 'cda' ? 15 : 5));
+          }
           continue;
         }
         const clave = `${ing.categoria}|${ing.nombre}|${ing.unidad}`;
@@ -67,6 +72,11 @@ export function listaCompras(
         suma.set(clave, { clave, nombre: ing.nombre, unidad: ing.unidad, categoria: ing.categoria, cantidad });
       }
     }
+  }
+  for (const i of suma.values()) {
+    if (!basicos.has(i.nombre)) continue;
+    basicos.delete(i.nombre);
+    if (i.unidad === 'ml' || i.unidad === 'g') i.cantidad += cucharadas.get(i.nombre) ?? 0;
   }
   const items = [...suma.values()].map((i) => {
     const cantidad = redondear(i.cantidad, i.unidad);

@@ -6,7 +6,7 @@ import { Pequeno } from '@/ui/kit';
 
 /** Campo de texto con etiqueta visible y accesible. */
 export function CampoTexto({
-  etiqueta, valor, onCambio, multiline, placeholder, numerico, maxLength, ayuda, compacto,
+  etiqueta, valor, onCambio, multiline, placeholder, numerico, decimal, maxLength, ayuda, compacto,
 }: {
   etiqueta: string;
   valor: string;
@@ -14,6 +14,8 @@ export function CampoTexto({
   multiline?: boolean;
   placeholder?: string;
   numerico?: boolean;
+  /** Número con decimales: abre un teclado con coma. */
+  decimal?: boolean;
   maxLength?: number;
   ayuda?: string;
   /** Sin etiqueta visible (queda solo como etiqueta accesible), para filas compactas. */
@@ -30,10 +32,10 @@ export function CampoTexto({
         multiline={multiline}
         placeholder={placeholder}
         placeholderTextColor={p.ink2}
-        keyboardType={numerico ? 'number-pad' : 'default'}
-        inputMode={numerico ? 'numeric' : undefined}
+        keyboardType={decimal ? 'decimal-pad' : numerico ? 'number-pad' : 'default'}
+        inputMode={decimal ? 'decimal' : numerico ? 'numeric' : undefined}
         maxLength={maxLength}
-        autoCapitalize={numerico ? 'none' : 'sentences'}
+        autoCapitalize={numerico || decimal ? 'none' : 'sentences'}
         accessibilityLabel={etiqueta}
         style={{
           borderWidth: 1,

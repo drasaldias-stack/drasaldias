@@ -54,4 +54,10 @@ export const vueltasPorMinutos = (minutos: 10 | 20 | 30) => (minutos === 10 ? 1 
 /** Vueltas de una sesión: las fijas de una rutina propia o las que salen de los minutos elegidos. */
 export const vueltasDeSesion = (sesion: Sesion, minutos: 10 | 20 | 30) => sesion.vueltas ?? vueltasPorMinutos(minutos);
 
-export const claveSesion = (semana: number, sesionId: string) => `${semanaVigente(semana)}-${sesionId}`;
+/**
+ * Semana con que se guardan las marcas (sesiones y caminatas). Es la real y no la vigente: después de la 12 el contenido
+ * sigue siendo el de la 12, pero cada semana parte con sus propias marcas.
+ */
+export const semanaMarcas = (semana: number) => Math.max(1, semana);
+
+export const claveSesion = (semana: number, sesionId: string) => `${semanaMarcas(semana)}-${sesionId}`;

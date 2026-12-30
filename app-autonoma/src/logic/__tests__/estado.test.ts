@@ -33,13 +33,14 @@ const estadoValido = (): EstadoApp => ({
     rutina: null,
     objetivo: null,
     datos: null,
+    objetivoOmitido: false,
   },
   clasesVistas: { c01: '2026-09-02' },
   sesionesHechas: { '1-A': '2026-09-03' },
   caminatas: { '1': 3 },
   menu: { semana: 1, regeneracion: 0, menu: menuValido() },
   compras: { '1|Verduras y frutas|Limón|unidad': true },
-  respaldo: { ultimo: '2026-09-20' },
+  respaldo: { ultimo: '2026-09-20' }, sesionEnCurso: null,
 });
 
 const clon = <T,>(x: T): T => JSON.parse(JSON.stringify(x));

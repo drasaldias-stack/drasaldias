@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps, ReactNode, RefObject } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { useIsFocused } from 'expo-router';
+import { useEffect, useRef, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
@@ -10,16 +11,41 @@ export type NombreIcono = ComponentProps<typeof Ionicons>['name'];
 
 export function Pantalla({ children, conBarra = true, scrollRef }: { children: ReactNode; conBarra?: boolean; scrollRef?: RefObject<ScrollView | null> }) {
   const p = usePaleta();
+  const enfocada = useIsFocused();
+  const raiz = useRef<View>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const nodo = raiz.current as unknown as HTMLElement | null;
+    if (!nodo) return;
+    // Las pestañas visitadas siguen montadas aunque no se vean: sin `inert`, el teclado entra en ellas y puede
+    // activar botones invisibles.
+    nodo.toggleAttribute('inert', !enfocada);
+    if (!enfocada) return;
+    const titulo = nodo.querySelector<HTMLElement>('h1');
+    if (!titulo) return;
+    document.title = `${titulo.textContent} · Ruta 90`;
+    // En las pantallas que se abren sobre las pestañas, el foco va al título para que un lector anuncie dónde se está.
+    if (!conBarra) {
+      titulo.tabIndex = -1;
+      titulo.style.outline = 'none';
+      titulo.focus({ preventScroll: true });
+    }
+  }, [enfocada, conBarra]);
   const contenido = (
     <ScrollView ref={scrollRef} style={{ backgroundColor: p.bg }} contentContainerStyle={estilos.scroll} keyboardShouldPersistTaps="handled">
       <View style={estilos.columna}>{children}</View>
     </ScrollView>
   );
-  if (!conBarra) return <View style={{ flex: 1, backgroundColor: p.bg }}>{contenido}</View>;
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: p.bg }}>
-      {contenido}
-    </SafeAreaView>
+    <View ref={raiz} style={{ flex: 1, backgroundColor: p.bg }}>
+      {conBarra ? (
+        <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: p.bg }}>
+          {contenido}
+        </SafeAreaView>
+      ) : (
+        contenido
+      )}
+    </View>
   );
 }
 
@@ -32,9 +58,11 @@ export function Titulo({ children, style }: TextoProps) {
   const p = usePaleta();
   return <Text accessibilityRole="header" style={[estilos.titulo, { color: p.ink }, style]}>{children}</Text>;
 }
+/** En web, el título de la pantalla es h1 y los subtítulos h2; sin nivel, react-native-web los hace todos h1. */
+const NIVEL_2 = (Platform.OS === 'web' ? { 'aria-level': 2 } : {}) as object;
 export function Subtitulo({ children, style }: TextoProps) {
   const p = usePaleta();
-  return <Text accessibilityRole="header" style={[estilos.subtitulo, { color: p.ink }, style]}>{children}</Text>;
+  return <Text accessibilityRole="header" {...NIVEL_2} style={[estilos.subtitulo, { color: p.ink }, style]}>{children}</Text>;
 }
 export function Texto({ children, style, tono = 'normal' }: TextoProps) {
   return <Text style={[estilos.texto, { color: useTono(tono) }, style]}>{children}</Text>;
@@ -126,7 +154,7 @@ export function Opciones<T extends string | number>({
     onCambio(lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v]);
   };
   return (
-    <View style={{ gap: Spacing.s }} accessibilityRole={multiple ? undefined : 'radiogroup'}>
+    <View style={{ gap: Spacing.s }} accessibilityRole={multiple ? undefined : 'radiogroup'} role={multiple ? 'group' : undefined} accessibilityLabel={etiqueta}>
       <Text style={[estilos.opcionesEtiqueta, { color: p.ink }]}>{etiqueta}</Text>
       {ayuda ? <Pequeno>{ayuda}</Pequeno> : null}
       <View style={estilos.opciones}>
@@ -163,7 +191,8 @@ export function SiNo({ pregunta, valor, onCambio }: { pregunta: string; valor: b
   );
 }
 
-export function FilaCheck({ texto, detalle, marcado, onPress }: { texto: string; detalle?: string; marcado: boolean; onPress: () => void }) {
+/** Casilla en una fila. Al marcarla el texto se tacha, como en una lista de compras; `sinTachar` es para declaraciones que siguen vigentes. */
+export function FilaCheck({ texto, detalle, marcado, onPress, sinTachar }: { texto: string; detalle?: string; marcado: boolean; onPress: () => void; sinTachar?: boolean }) {
   const p = usePaleta();
   return (
     <Pressable
@@ -174,7 +203,7 @@ export function FilaCheck({ texto, detalle, marcado, onPress }: { texto: string;
       style={({ pressed }) => [estilos.filaCheck, { borderBottomColor: p.line, opacity: pressed ? 0.8 : 1 }]}>
       <Ionicons aria-hidden name={marcado ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={marcado ? p.ok : p.ink2} />
       <View style={{ flex: 1 }}>
-        <Text style={[estilos.texto, { color: marcado ? p.ink2 : p.ink, textDecorationLine: marcado ? 'line-through' : 'none' }]}>{texto}</Text>
+        <Text style={[estilos.texto, { color: marcado && !sinTachar ? p.ink2 : p.ink, textDecorationLine: marcado && !sinTachar ? 'line-through' : 'none' }]}>{texto}</Text>
         {detalle ? <Pequeno>{detalle}</Pequeno> : null}
       </View>
     </Pressable>
@@ -241,8 +270,8 @@ const estilos = StyleSheet.create({
   chipTexto: { fontSize: 14, fontWeight: '700' },
   opcionesEtiqueta: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
   opciones: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.s },
-  pildora: { borderWidth: 1, borderRadius: Radius.pill, paddingVertical: 10, paddingHorizontal: 16, minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
-  pildoraTexto: { fontSize: 15, fontWeight: '600' },
+  pildora: { borderWidth: 1, borderRadius: Radius.pill, paddingVertical: 10, paddingHorizontal: 16, minHeight: 44, minWidth: 44, maxWidth: '100%', flexShrink: 1, justifyContent: 'center', alignItems: 'center' },
+  pildoraTexto: { fontSize: 15, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
   filaCheck: { flexDirection: 'row', gap: Spacing.m, alignItems: 'center', paddingVertical: Spacing.m, borderBottomWidth: 1 },
   cinta: { height: 30, borderRadius: 4, overflow: 'hidden', position: 'relative' },
   cintaRelleno: { position: 'absolute', left: 0, top: 0, bottom: 0 },

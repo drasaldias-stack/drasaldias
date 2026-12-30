@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { COMPONENTES } from '@/content/componentes';
 import { usePaleta } from '@/hooks/use-paleta';
+import { duracionClase } from '@/logic/clases';
 import { listaCompras } from '@/logic/compras';
 import { MINUTOS_ORGANIZACION } from '@/logic/menu';
 import { consumoSemanal } from '@/logic/porciones';
@@ -43,15 +44,15 @@ export default function Hoy() {
   }
 
   const tarjetaClase = clase ? (
-    <Tarjeta onPress={() => router.push(`/clase/${clase.clase.id}`)} accesible={`Clase ${clase.clase.titulo}, ${clase.vista ? 'vista' : 'nueva'}, ${clase.clase.minutos} minutos`}>
+    <Tarjeta onPress={() => router.push(`/clase/${clase.clase.id}`)} accesible={`Clase ${clase.clase.titulo}, ${clase.vista ? 'vista' : 'nueva'}, ${duracionClase(clase.clase)}`}>
       <Fila style={{ justifyContent: 'space-between' }}>
-        <Etiqueta>{claseAntes ? 'Empieza por aquí' : 'Clase de la semana'}</Etiqueta>
+        <Etiqueta>{claseAntes ? 'Empieza por aquí' : !clase.vista && clase.clase.semana < semana ? `Clase pendiente · semana ${clase.clase.semana}` : 'Clase de la semana'}</Etiqueta>
         {clase.vista ? <Chip texto="Vista" tono="ok" /> : <Chip texto="Nueva" tono="acento" />}
       </Fila>
       <Fila style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
         <View style={{ flex: 1, gap: Spacing.xs }}>
           <Subtitulo>{clase.clase.titulo}</Subtitulo>
-          <Pequeno>{clase.clase.minutos} min{clase.clase.videoUrl ? '' : ' de lectura'} · {clase.clase.resumen}</Pequeno>
+          <Pequeno>{duracionClase(clase.clase)} · {clase.clase.resumen}</Pequeno>
         </View>
         <Ionicons aria-hidden name="chevron-forward" size={24} color={p.ink2} />
       </Fila>
@@ -120,7 +121,7 @@ export default function Hoy() {
                 <Boton titulo="Empezar sesión" icono="play" onPress={() => router.push(`/sesion/${proxima.sesion.id}`)} />
               </>
             ) : (
-              <Texto>Hiciste las tres sesiones de esta semana. La próxima semana sigue la progresión.</Texto>
+              <Texto>Hiciste las tres sesiones de esta semana. {terminado ? 'La próxima puedes repetirlas.' : 'La próxima semana sigue la progresión.'}</Texto>
             )}
             {propias.length > 0 ? (
               <View style={{ gap: Spacing.s, marginTop: Spacing.s }}>
@@ -158,6 +159,7 @@ export default function Hoy() {
                   : `Llevas ${diasCaminata} de ${caminata.dias} días. `}
                 {caminata.texto}
               </Pequeno>
+              {perfil.seguridad.motivos.ejercicio.includes('insulina') ? <Pequeno tono="normal">Antes de caminar, mide tu glucosa según lo que acordaste con tu médico y ten a mano algo con azúcar.</Pequeno> : null}
             </View>
           </>
         ) : (

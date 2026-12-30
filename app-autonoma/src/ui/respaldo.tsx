@@ -73,14 +73,26 @@ export function CrearRespaldo({ estado, alCrear }: { estado: EstadoApp; alCrear:
         titulo={copiado === 'si' ? 'Copiado' : 'Copiar código'}
         icono={copiado === 'si' ? 'checkmark' : 'copy-outline'}
         onPress={() => {
-          // Se registra al copiar y no al mostrar: abrir el código y salir sin guardarlo apagaba el recordatorio de Hoy
-          // durante dos semanas. Si la copia automática falla se registra igual, porque la pantalla pide copiarlo a mano.
-          alCrear();
-          copiar(codigo).then((ok) => setCopiado(ok ? 'si' : 'error'));
+          // Se registra cuando existe la copia y no al mostrar el código: abrirlo y salir sin guardarlo apagaba el
+          // recordatorio de Hoy durante dos semanas.
+          copiar(codigo).then((ok) => {
+            setCopiado(ok ? 'si' : 'error');
+            if (ok) alCrear();
+          });
         }}
       />
       {copiado === 'error' ? (
-        <Pequeno tono="alerta">No se pudo copiar automáticamente. Selecciona el código (manteniéndolo presionado en el teléfono) y cópialo.</Pequeno>
+        <>
+          <Pequeno tono="alerta">No se pudo copiar automáticamente. Selecciona el código (manteniéndolo presionado en el teléfono), cópialo y guárdalo.</Pequeno>
+          <Boton
+            titulo="Ya lo copié a mano"
+            variante="secundario"
+            onPress={() => {
+              setCopiado('si');
+              alCrear();
+            }}
+          />
+        </>
       ) : (
         <Pequeno>Si el botón no funciona, selecciona el código (manteniéndolo presionado en el teléfono) y cópialo.</Pequeno>
       )}

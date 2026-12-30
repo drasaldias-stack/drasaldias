@@ -41,6 +41,11 @@ const mismoObjetivo = (a: Objetivo | null, b: Objetivo | null) => a === b || (a 
 const mismosDatos = (a: DatosCalculo | null, b: DatosCalculo | null) =>
   a === b || (a !== null && b !== null && a.sexo === b.sexo && a.edad === b.edad && a.pesoKg === b.pesoKg && a.tallaCm === b.tallaCm && a.actividad === b.actividad);
 
+/** Lo escrito en el editor, valga o no: sirve para no perderlo al ir a otro paso del registro y volver. */
+export type BorradorObjetivo = {
+  kcal: string; proteina: string; origen: OrigenObjetivo; calculadora: boolean; sexo: Sexo; edad: string; peso: string; talla: string; actividad: Actividad;
+};
+
 export type CambioObjetivo = { objetivo?: Objetivo | null; datos?: DatosCalculo | null };
 /** Por qué cambió: botón de guardar, «Usar esta sugerencia», «Quitar objetivo» o autoguardado al escribir. */
 export type MotivoCambio = 'guardar' | 'sugerencia' | 'quitar' | 'auto';
@@ -58,6 +63,7 @@ export function EditorObjetivo({
   onCambio,
   autoguardar = false,
   sinIntroduccion = false,
+  borrador,
 }: {
   objetivo: Objetivo | null;
   datos: DatosCalculo | null;
@@ -68,17 +74,23 @@ export function EditorObjetivo({
   autoguardar?: boolean;
   /** La pantalla que lo envuelve ya explica para qué sirve el objetivo. */
   sinIntroduccion?: boolean;
+  /** Dónde guardar lo escrito mientras la pantalla que lo envuelve siga abierta. */
+  borrador?: { current: BorradorObjetivo | null };
 }) {
   const perfil = { objetivo: objetivoActual, datos: datosActuales };
-  const [kcal, setKcal] = useState(texto(perfil.objetivo?.kcal));
-  const [proteina, setProteina] = useState(texto(perfil.objetivo?.proteina));
-  const [origen, setOrigen] = useState<OrigenObjetivo>(perfil.objetivo?.origen ?? 'profesional');
-  const [calculadora, setCalculadora] = useState(false);
-  const [sexo, setSexo] = useState<Sexo>(perfil.datos?.sexo ?? 'mujer');
-  const [edad, setEdad] = useState(texto(perfil.datos?.edad));
-  const [peso, setPeso] = useState(texto(perfil.datos?.pesoKg));
-  const [talla, setTalla] = useState(texto(perfil.datos?.tallaCm));
-  const [actividad, setActividad] = useState<Actividad>(perfil.datos?.actividad ?? 'baja');
+  const [previo] = useState(() => borrador?.current ?? null);
+  const [kcal, setKcal] = useState(previo?.kcal ?? texto(perfil.objetivo?.kcal));
+  const [proteina, setProteina] = useState(previo?.proteina ?? texto(perfil.objetivo?.proteina));
+  const [origen, setOrigen] = useState<OrigenObjetivo>(previo?.origen ?? perfil.objetivo?.origen ?? 'profesional');
+  const [calculadora, setCalculadora] = useState(previo?.calculadora ?? false);
+  const [sexo, setSexo] = useState<Sexo>(previo?.sexo ?? perfil.datos?.sexo ?? 'mujer');
+  const [edad, setEdad] = useState(previo?.edad ?? texto(perfil.datos?.edad));
+  const [peso, setPeso] = useState(previo?.peso ?? texto(perfil.datos?.pesoKg));
+  const [talla, setTalla] = useState(previo?.talla ?? texto(perfil.datos?.tallaCm));
+  const [actividad, setActividad] = useState<Actividad>(previo?.actividad ?? perfil.datos?.actividad ?? 'baja');
+  useEffect(() => {
+    if (borrador) borrador.current = { kcal, proteina, origen, calculadora, sexo, edad, peso, talla, actividad };
+  }, [borrador, kcal, proteina, origen, calculadora, sexo, edad, peso, talla, actividad]);
   // Lo último que este editor guardó. Si el perfil cambia por otra vía (por ejemplo, al restaurar un respaldo), los
   // campos se vuelven a cargar; si cambia porque aquí se guardó, se conserva lo escrito y la calculadora abierta.
   const guardado = useRef({ objetivo: perfil.objetivo, datos: perfil.datos });

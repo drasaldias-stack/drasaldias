@@ -2,16 +2,18 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { usePaleta } from '@/hooks/use-paleta';
+import { prepararAtras } from '@/hooks/use-pasos';
 import { AppStateProvider, useApp } from '@/state/app-state';
-import { Aviso, Pequeno } from '@/ui/kit';
+import { Aviso, Boton, Pequeno } from '@/ui/kit';
 
 SplashScreen.preventAutoHideAsync();
+prepararAtras();
 
 export default function RootLayout() {
   const esquema = useColorScheme();
@@ -70,6 +72,13 @@ function Navegacion() {
   useEffect(() => {
     if (listo) SplashScreen.hideAsync().catch(() => undefined);
   }, [listo]);
+  // El aviso queda sobre todas las pantallas: se puede cerrar y nunca ocupa más de la mitad del alto, porque con la letra
+  // o el zoom muy grandes tapaba toda la app. Si después se logra guardar y vuelve a fallar, aparece de nuevo.
+  const [avisoCerrado, setAvisoCerrado] = useState(false);
+  const { height } = useWindowDimensions();
+  useEffect(() => {
+    if (!errorGuardado) setAvisoCerrado(false);
+  }, [errorGuardado]);
   if (!listo) return null;
   const pantallas = (
     <Stack
@@ -93,13 +102,18 @@ function Navegacion() {
   );
   return (
     <View style={{ flex: 1, backgroundColor: p.bg }}>
-      {errorGuardado ? (
-        <SafeAreaView edges={['top']} accessibilityRole="alert">
-          <Aviso tipo="critico">
-            <Pequeno tono="normal">
-              No se pudo guardar tu último cambio en este dispositivo: se perderá si cierras la app. Puede faltar espacio o el navegador puede estar en modo privado. Libera espacio o abre la app en una ventana normal y vuelve a intentarlo.
-            </Pequeno>
-          </Aviso>
+      {errorGuardado && !avisoCerrado ? (
+        <SafeAreaView edges={['top']}>
+          <ScrollView style={{ flexGrow: 0, maxHeight: height * 0.45 }}>
+            <Aviso tipo="critico">
+              <View accessibilityRole="alert">
+                <Pequeno tono="normal">
+                  No se pudo guardar tu último cambio en este dispositivo: se perderá si cierras la app. Libera espacio o sal del modo privado y vuelve a intentarlo. Mientras tanto, puedes copiar un código de respaldo en Perfil.
+                </Pequeno>
+              </View>
+              <Boton titulo="Cerrar aviso" variante="secundario" onPress={() => setAvisoCerrado(true)} />
+            </Aviso>
+          </ScrollView>
         </SafeAreaView>
       ) : null}
       {pantallas}

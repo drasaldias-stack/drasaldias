@@ -11,7 +11,7 @@ import { declaroInsulina, evaluarSeguridad } from '@/logic/seguridad';
 import type { DatosCalculo, Objetivo, PreferenciasCocina, PreferenciasEjercicio, RespuestasSeguridad, ResultadoSeguridad } from '@/logic/tipos';
 import { COCINA_INICIAL, EJERCICIO_INICIAL, useApp } from '@/state/app-state';
 import { EditorCocina, EditorEjercicio } from '@/ui/editores';
-import { EditorObjetivo } from '@/ui/objetivo';
+import { EditorObjetivo, type BorradorObjetivo } from '@/ui/objetivo';
 import { Aviso, Boton, Cinta, Etiqueta, Pantalla, Pequeno, SiNo, Subtitulo, Tarjeta, Texto, Titulo } from '@/ui/kit';
 import { RestaurarRespaldo } from '@/ui/respaldo';
 
@@ -58,6 +58,7 @@ export default function Bienvenida() {
   // Objetivo diario (opcional) y datos corporales escritos en el registro; se guardan con el perfil al crear el plan.
   const [objetivo, setObjetivo] = useState<Objetivo | null>(null);
   const [datos, setDatos] = useState<DatosCalculo | null>(null);
+  const borradorObjetivo = useRef<BorradorObjetivo | null>(null);
 
   const { scrollRef, registrar, irA } = useIrA();
   const recienGuardado = useRef(false);
@@ -243,6 +244,10 @@ export default function Bienvenida() {
                 borrarTodo();
                 setRespuestas({});
                 setResultado(null);
+                // También lo que esta pantalla había cargado del perfil: el registro nuevo parte en blanco.
+                setNombre('');
+                setCocina(COCINA_INICIAL);
+                setEjercicio(EJERCICIO_INICIAL);
                 reiniciar('inicio');
               }}
             />
@@ -309,6 +314,7 @@ export default function Bienvenida() {
           conEnfermedad={resultado?.motivos.ejercicio.includes('enfermedad') ?? false}
           autoguardar
           sinIntroduccion
+          borrador={borradorObjetivo}
           onCambio={(c) => {
             if (c.objetivo !== undefined) setObjetivo(c.objetivo);
             if (c.datos !== undefined) setDatos(c.datos);

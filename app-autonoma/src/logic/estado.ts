@@ -64,6 +64,16 @@ const HORAS_SESION_EN_CURSO = 6;
 export const sesionVigente = (s: SesionEnCurso | null, clave: string, ahora: number): SesionEnCurso | null =>
   s !== null && s.clave === clave && ahora - s.momento >= 0 && ahora - s.momento < HORAS_SESION_EN_CURSO * 3600000 ? s : null;
 
+/** Clave de una sesión en curso: el mismo «A» de otro programa o de otra semana es otra sesión. */
+export const claveEnCurso = (programa: string, semana: number, sesionId: string) => `${programa}|${claveSesion(semana, sesionId)}`;
+
+/**
+ * Semana a la que pertenece una sesión abierta. Casi siempre es la actual; si la semana cambió a medianoche con la sesión
+ * a medias, sigue siendo la anterior: lo marcado no desaparece y al terminarla cuenta en la semana en que se empezó.
+ */
+export const semanaDeSesion = (s: SesionEnCurso | null, programa: string, sesionId: string, semana: number, ahora: number): number =>
+  semana > 1 && sesionVigente(s, claveEnCurso(programa, semana - 1, sesionId), ahora) ? semana - 1 : semana;
+
 export type EstadoApp = {
   version: 1;
   perfil: Perfil | null;

@@ -6,7 +6,7 @@ import { COMPONENTES, componentePorId } from '../../content/componentes';
 import { FORMATOS_VENTA } from '../../content/formatos';
 import { duracionClase } from '../clases';
 import { listaCompras } from '../compras';
-import { normalizar, sesionVigente, VACIO } from '../estado';
+import { claveEnCurso, normalizar, semanaDeSesion, sesionVigente, VACIO } from '../estado';
 import { cambiarComponente, generarMenu, menuCompatible, repararMenu, type Menu } from '../menu';
 import { consumoSemanal } from '../porciones';
 import { declaroInsulina, evaluarSeguridad } from '../seguridad';
@@ -123,4 +123,18 @@ test('marcas antiguas: lo hecho después de la semana 12 vuelve a su semana seg�
   const e = normalizar({ ...VACIO, perfil, sesionesHechas: { '3-A': '2026-09-16', '12-A': '2026-11-18', '12-B': '2026-12-02', '12-mi-p1': '2026-12-02' } });
   assert.deepEqual(e.sesionesHechas, { '3-A': '2026-09-16', '12-A': '2026-11-18', '14-B': '2026-12-02', '14-mi-p1': '2026-12-02' });
   assert.deepEqual(normalizar(e).sesionesHechas, e.sesionesHechas);
+});
+
+test('sesión en curso: si la semana cambia a medianoche, sigue en la semana en que se empezó', () => {
+  const t = 1_800_000_000_000;
+  const hora = 3600000;
+  const s = { clave: claveEnCurso('desde_cero', 1, 'A'), vuelta: 2, hechos: { '1-0': true }, momento: t };
+  assert.equal(semanaDeSesion(s, 'desde_cero', 'A', 1, t + 60000), 1);
+  assert.equal(semanaDeSesion(s, 'desde_cero', 'A', 2, t + 60000), 1);
+  // Otra sesión, otro programa, pasadas las horas o sin nada a medias: la semana actual.
+  assert.equal(semanaDeSesion(s, 'desde_cero', 'B', 2, t + 60000), 2);
+  assert.equal(semanaDeSesion(s, 'otro', 'A', 2, t + 60000), 2);
+  assert.equal(semanaDeSesion(s, 'desde_cero', 'A', 2, t + 7 * hora), 2);
+  assert.equal(semanaDeSesion(s, 'desde_cero', 'A', 3, t + 60000), 3);
+  assert.equal(semanaDeSesion(null, 'desde_cero', 'A', 2, t), 2);
 });

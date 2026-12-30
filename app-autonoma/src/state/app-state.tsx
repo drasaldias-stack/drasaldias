@@ -73,6 +73,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const guardado = useRef<string | null | undefined>(null);
   /** El texto que hay en el dispositivo según lo último que se leyó o escribió (puede venir de una versión anterior). */
   const enDispositivo = useRef<string | null>(null);
+  /** El último estado que llegó de otra copia abierta de la app. */
+  const adoptado = useRef<EstadoApp | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -121,21 +123,28 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const otro = leer(txt);
       guardado.current = aTexto(otro);
       enDispositivo.current = txt;
+      adoptado.current = otro;
       setEstado(otro);
     };
-    const alVolver = () => {
-      setHoy(hoyISO());
-      // El teléfono congela las pestañas en segundo plano y esas no reciben el aviso de cambio: se relee al volver.
-      if (Platform.OS === 'web') AsyncStorage.getItem(CLAVE).then(adoptar).catch(() => undefined);
+    const web = Platform.OS === 'web' && typeof window !== 'undefined';
+    // La fecha cambia junto con lo releído, nunca antes: si no, el estado viejo rehace el menú de la semana nueva y se
+    // escribe encima de lo que guardó la otra copia. El teléfono congela las pestañas en segundo plano y esas no reciben
+    // el aviso de cambio; por eso también se relee al volver y cada minuto.
+    const ponerAlDia = () => {
+      if (!web) return setHoy(hoyISO());
+      AsyncStorage.getItem(CLAVE)
+        .then(adoptar)
+        .catch(() => undefined)
+        .then(() => setHoy(hoyISO()));
     };
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') alVolver();
+      if (s === 'active') ponerAlDia();
     });
-    const reloj = setInterval(() => setHoy(hoyISO()), 60_000);
+    const reloj = setInterval(ponerAlDia, 60_000);
+    // Se relee lo guardado en vez de usar el valor del aviso, que puede llegar atrasado y revivir algo ya borrado.
     const alCambiarOtra = (ev: StorageEvent) => {
-      if (ev.key === CLAVE || ev.key === null) adoptar(ev.key === null ? null : ev.newValue);
+      if (ev.key === CLAVE || ev.key === null) ponerAlDia();
     };
-    const web = Platform.OS === 'web' && typeof window !== 'undefined';
     if (web) window.addEventListener('storage', alCambiarOtra);
     return () => {
       sub.remove();
@@ -160,10 +169,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!menuActual?.ok) return;
+    // Lo que llegó de otra copia se muestra, pero no se reescribe hasta que la persona cambie algo aquí. Si las dos copias
+    // no coinciden (en la semana o en la versión de la app), cada una corregiría a la otra sin parar.
+    if (estado === adoptado.current) return;
     const m = estado.menu;
     if (m && m.semana === semana && m.menu === menuActual.menu) return;
     setEstado((e) => ({ ...e, menu: { semana, regeneracion: e.menu?.semana === semana ? e.menu.regeneracion : 0, menu: menuActual.menu } }));
-  }, [menuActual, semana, estado.menu]);
+  }, [menuActual, semana, estado]);
 
   const guardarPerfil = useCallback((p: Perfil) => setEstado((e) => ({ ...e, perfil: p, menu: null })), []);
   const actualizarPerfil = useCallback(

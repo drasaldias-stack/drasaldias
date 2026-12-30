@@ -7,7 +7,7 @@ import { AVISO_HIPOGLUCEMIA, CALENTAMIENTO, CONSEJOS_SESION, PROGRAMAS, SENALES_
 import { useIrA } from '@/hooks/use-ir-a';
 import { usePaleta } from '@/hooks/use-paleta';
 import { siguientePendiente } from '@/logic/avance';
-import { sesionVigente } from '@/logic/estado';
+import { claveEnCurso, semanaDeSesion, sesionVigente } from '@/logic/estado';
 import { claveSesion, resolverEjercicio, semanaVigente, sesionesDeSemana, vueltasDeSesion } from '@/logic/programa';
 import { catalogoCompleto, CUIDADO_PROPIO, esSesionPropia, letraSesionPropia, sesionesPropias } from '@/logic/propio';
 import { textosConfirmacion } from '@/logic/seguridad';
@@ -19,13 +19,14 @@ import { MantenerPantalla } from '@/ui/mantener-pantalla';
 
 export default function DetalleSesion() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { estado, semana, alternarSesion, guardarSesionEnCurso } = useApp();
+  const { estado, semana: semanaActual, alternarSesion, guardarSesionEnCurso } = useApp();
   const p = usePaleta();
   const { scrollRef, registrar, irA } = useIrA();
   if (!estado.perfil) return <Redirect href="/bienvenida" />;
   const perfil = estado.perfil;
   const programa = PROGRAMAS[perfil.ejercicio.programa];
   const catalogo = catalogoCompleto(perfil.rutina);
+  const semana = semanaDeSesion(estado.sesionEnCurso, perfil.ejercicio.programa, String(id), semanaActual, Date.now());
   // La sesión puede ser del programa de la app o de la rutina propia (ids con prefijo).
   const propia = esSesionPropia(String(id));
   const sesion = (propia ? sesionesPropias(perfil.rutina, semana) : sesionesDeSemana(programa, semana)).find((s) => s.id === String(id));
@@ -54,11 +55,11 @@ export default function DetalleSesion() {
   const clave = claveSesion(semana, sesion.id);
   const hecha = Boolean(estado.sesionesHechas[clave]);
   // Lo marcado se guarda en el estado de la app: sobrevive a recargar, a una llamada o a salir y volver a entrar.
-  const claveEnCurso = `${perfil.ejercicio.programa}|${clave}`;
-  const enCurso = sesionVigente(estado.sesionEnCurso, claveEnCurso, Date.now());
+  const claveDeAvance = claveEnCurso(perfil.ejercicio.programa, semana, sesion.id);
+  const enCurso = sesionVigente(estado.sesionEnCurso, claveDeAvance, Date.now());
   const vuelta = Math.min(vueltas, enCurso?.vuelta ?? 1);
   const hechos = enCurso?.hechos ?? {};
-  const guardar = (v: number, h: Record<string, boolean>) => guardarSesionEnCurso({ clave: claveEnCurso, vuelta: v, hechos: h, momento: Date.now() });
+  const guardar = (v: number, h: Record<string, boolean>) => guardarSesionEnCurso({ clave: claveDeAvance, vuelta: v, hechos: h, momento: Date.now() });
   const setVuelta = (v: number) => guardar(v, hechos);
   const claveItem = (i: number) => `${vuelta}-${i}`;
   const completadosEstaVuelta = sesion.items.filter((_, i) => hechos[claveItem(i)]).length;

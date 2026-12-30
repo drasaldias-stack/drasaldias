@@ -73,8 +73,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const guardado = useRef<string | null | undefined>(null);
   /** El texto que hay en el dispositivo según lo último que se leyó o escribió (puede venir de una versión anterior). */
   const enDispositivo = useRef<string | null>(null);
-  /** El último estado que llegó de otra copia abierta de la app. */
-  const adoptado = useRef<EstadoApp | null>(null);
+  /**
+   * Los estados que llegaron de otra copia abierta de la app: esa copia ya los guardó y aquí nunca se escriben. Se reconocen
+   * por el objeto y no por el texto, porque pueden llegar dos avisos seguidos antes de que corra el guardado del primero.
+   */
+  const [adoptados] = useState(() => new WeakSet<EstadoApp>());
 
   useEffect(() => {
     let vivo = true;
@@ -99,7 +102,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!cargado.current) return;
+    if (!cargado.current || adoptados.has(estado)) return;
     const txt = aTexto(estado);
     if (txt === guardado.current) return;
     guardado.current = txt;
@@ -112,7 +115,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         if (guardado.current === txt) guardado.current = undefined;
         setErrorGuardado(true);
       });
-  }, [estado]);
+  }, [estado, adoptados]);
 
   // Dos copias abiertas a la vez (dos pestañas, o la app instalada y el navegador en Android) comparten lo guardado. Sin
   // esto, cada una escribe su propio estado completo y borra lo que se marcó en la otra.
@@ -123,7 +126,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const otro = leer(txt);
       guardado.current = aTexto(otro);
       enDispositivo.current = txt;
-      adoptado.current = otro;
+      // VACIO es un único objeto, que también usa «Borrar mis datos» en esta copia: marcarlo impediría borrar después.
+      if (otro !== VACIO) adoptados.add(otro);
       setEstado(otro);
     };
     const web = Platform.OS === 'web' && typeof window !== 'undefined';
@@ -151,7 +155,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       clearInterval(reloj);
       if (web) window.removeEventListener('storage', alCambiarOtra);
     };
-  }, []);
+  }, [adoptados]);
 
   const semana = estado.perfil ? semanaDelPrograma(estado.perfil.inicio, hoy) : 1;
 
@@ -171,11 +175,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (!menuActual?.ok) return;
     // Lo que llegó de otra copia se muestra, pero no se reescribe hasta que la persona cambie algo aquí. Si las dos copias
     // no coinciden (en la semana o en la versión de la app), cada una corregiría a la otra sin parar.
-    if (estado === adoptado.current) return;
+    if (adoptados.has(estado)) return;
     const m = estado.menu;
     if (m && m.semana === semana && m.menu === menuActual.menu) return;
     setEstado((e) => ({ ...e, menu: { semana, regeneracion: e.menu?.semana === semana ? e.menu.regeneracion : 0, menu: menuActual.menu } }));
-  }, [menuActual, semana, estado]);
+  }, [menuActual, semana, estado, adoptados]);
 
   const guardarPerfil = useCallback((p: Perfil) => setEstado((e) => ({ ...e, perfil: p, menu: null })), []);
   const actualizarPerfil = useCallback(

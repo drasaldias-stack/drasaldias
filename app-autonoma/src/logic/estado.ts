@@ -70,9 +70,15 @@ export const claveEnCurso = (programa: string, semana: number, sesionId: string)
 /**
  * Semana a la que pertenece una sesión abierta. Casi siempre es la actual; si la semana cambió a medianoche con la sesión
  * a medias, sigue siendo la anterior: lo marcado no desaparece y al terminarla cuenta en la semana en que se empezó.
+ * No está a medias la que no tiene ningún ejercicio marcado ni la que ya se había dado por hecha.
  */
-export const semanaDeSesion = (s: SesionEnCurso | null, programa: string, sesionId: string, semana: number, ahora: number): number =>
-  semana > 1 && sesionVigente(s, claveEnCurso(programa, semana - 1, sesionId), ahora) ? semana - 1 : semana;
+export const semanaDeSesion = (
+  { sesionEnCurso, sesionesHechas }: Pick<EstadoApp, 'sesionEnCurso' | 'sesionesHechas'>, programa: string, sesionId: string, semana: number, ahora: number,
+): number => {
+  if (semana <= 1 || sesionesHechas[claveSesion(semana - 1, sesionId)]) return semana;
+  const s = sesionVigente(sesionEnCurso, claveEnCurso(programa, semana - 1, sesionId), ahora);
+  return s && Object.keys(s.hechos).length > 0 ? semana - 1 : semana;
+};
 
 export type EstadoApp = {
   version: 1;

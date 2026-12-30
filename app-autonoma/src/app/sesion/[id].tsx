@@ -26,7 +26,7 @@ export default function DetalleSesion() {
   const perfil = estado.perfil;
   const programa = PROGRAMAS[perfil.ejercicio.programa];
   const catalogo = catalogoCompleto(perfil.rutina);
-  const semana = semanaDeSesion(estado.sesionEnCurso, perfil.ejercicio.programa, String(id), semanaActual, Date.now());
+  const semana = semanaDeSesion(estado, perfil.ejercicio.programa, String(id), semanaActual, Date.now());
   // La sesión puede ser del programa de la app o de la rutina propia (ids con prefijo).
   const propia = esSesionPropia(String(id));
   const sesion = (propia ? sesionesPropias(perfil.rutina, semana) : sesionesDeSemana(programa, semana)).find((s) => s.id === String(id));
@@ -181,6 +181,14 @@ export default function DetalleSesion() {
           <Texto>{VUELTA_CALMA}</Texto>
         </Tarjeta>
       </View>
+
+      {semana < semanaActual ? (
+        <Aviso tipo="info">
+          <Pequeno tono="normal">
+            Empezaste esta sesión antes de que cambiara la semana. Al terminarla contará en la semana anterior; en Hoy verás pendientes las sesiones de la semana nueva.
+          </Pequeno>
+        </Aviso>
+      ) : null}
 
       <Boton
         titulo={hecha ? 'Marcar como no hecha' : 'Terminé esta sesión'}

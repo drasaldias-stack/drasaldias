@@ -129,12 +129,16 @@ test('sesión en curso: si la semana cambia a medianoche, sigue en la semana en 
   const t = 1_800_000_000_000;
   const hora = 3600000;
   const s = { clave: claveEnCurso('desde_cero', 1, 'A'), vuelta: 2, hechos: { '1-0': true }, momento: t };
-  assert.equal(semanaDeSesion(s, 'desde_cero', 'A', 1, t + 60000), 1);
-  assert.equal(semanaDeSesion(s, 'desde_cero', 'A', 2, t + 60000), 1);
+  const con = (sesionEnCurso: typeof s | null, sesionesHechas: Record<string, string> = {}) => ({ sesionEnCurso, sesionesHechas });
+  assert.equal(semanaDeSesion(con(s), 'desde_cero', 'A', 1, t + 60000), 1);
+  assert.equal(semanaDeSesion(con(s), 'desde_cero', 'A', 2, t + 60000), 1);
   // Otra sesión, otro programa, pasadas las horas o sin nada a medias: la semana actual.
-  assert.equal(semanaDeSesion(s, 'desde_cero', 'B', 2, t + 60000), 2);
-  assert.equal(semanaDeSesion(s, 'otro', 'A', 2, t + 60000), 2);
-  assert.equal(semanaDeSesion(s, 'desde_cero', 'A', 2, t + 7 * hora), 2);
-  assert.equal(semanaDeSesion(s, 'desde_cero', 'A', 3, t + 60000), 3);
-  assert.equal(semanaDeSesion(null, 'desde_cero', 'A', 2, t), 2);
+  assert.equal(semanaDeSesion(con(s), 'desde_cero', 'B', 2, t + 60000), 2);
+  assert.equal(semanaDeSesion(con(s), 'otro', 'A', 2, t + 60000), 2);
+  assert.equal(semanaDeSesion(con(s), 'desde_cero', 'A', 2, t + 7 * hora), 2);
+  assert.equal(semanaDeSesion(con(s), 'desde_cero', 'A', 3, t + 60000), 3);
+  assert.equal(semanaDeSesion(con(null), 'desde_cero', 'A', 2, t), 2);
+  // Ya hecha esa semana y abierta de nuevo, o abierta sin marcar ningún ejercicio: tampoco está a medias.
+  assert.equal(semanaDeSesion(con(s, { '1-A': '2026-12-31' }), 'desde_cero', 'A', 2, t + 60000), 2);
+  assert.equal(semanaDeSesion(con({ ...s, hechos: {} as typeof s.hechos }), 'desde_cero', 'A', 2, t + 60000), 2);
 });

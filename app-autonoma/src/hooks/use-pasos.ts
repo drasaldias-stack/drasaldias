@@ -7,34 +7,31 @@ const web = Platform.OS === 'web' && typeof window !== 'undefined';
 type Entrada = { id?: string; paso?: number } | null;
 const entradaActual = () => window.history.state as Entrada;
 
-// En qué paso quedó el registro, para reconocer una recarga. Dura lo que la pestaña y no guarda ninguna respuesta.
-const MARCA = 'ruta90-paso';
-function anotar(marca: { id: string; paso: number } | null) {
-  try {
-    if (marca && marca.paso > 0) window.sessionStorage.setItem(MARCA, JSON.stringify(marca));
-    else window.sessionStorage.removeItem(MARCA);
-  } catch {
-    // Sin almacenamiento de sesión solo se pierde el arreglo de la recarga.
-  }
-}
-function leerMarca(): { id: string; paso: number } | null {
-  try {
-    return JSON.parse(window.sessionStorage.getItem(MARCA) ?? 'null');
-  } catch {
-    return null;
-  }
-}
-
 let atender: ((ev: PopStateEvent) => void) | null = null;
 let preparado = false;
 /**
- * Registra el oyente de «atrás». Se llama al cargar la app y no al abrir el registro: el navegador avisa por orden de
- * registro, y si Expo Router está primero alcanza a atender los movimientos entre pasos, que no son suyos.
+ * Prepara el historial para los pasos. Se llama al cargar la app, antes que Expo Router, por dos motivos: el navegador avisa
+ * de «atrás» por orden de registro, y Expo Router reescribe la entrada actual en varios momentos (al cargar, al cambiar el
+ * perfil) dejando solo su identificador. Sin el número de paso no se sabe cuánto hay que retroceder.
  */
 export function prepararAtras() {
   if (!web || preparado) return;
   preparado = true;
-  window.addEventListener('popstate', (ev) => atender?.(ev));
+  const reemplazar = window.history.replaceState.bind(window.history);
+  window.history.replaceState = (estado: Entrada, titulo: string, url?: string | URL | null) => {
+    const actual = entradaActual();
+    const mismaPantalla = !url || new URL(url, window.location.href).pathname === window.location.pathname;
+    const conserva = actual?.paso && estado?.id === actual.id && mismaPantalla;
+    reemplazar(conserva ? { ...estado, paso: actual.paso } : estado, titulo, url);
+  };
+  window.addEventListener('popstate', (ev) => {
+    if (atender) return atender(ev);
+    // El registro ya no está en pantalla y se llegó a uno de sus pasos con «adelante»: se vuelve a la primera entrada.
+    const paso = (ev.state as Entrada)?.paso;
+    if (!paso) return;
+    ev.stopImmediatePropagation();
+    window.history.go(-paso);
+  });
 }
 
 /**
@@ -52,7 +49,6 @@ export function usePasos<T extends string>(inicial: T) {
   const poner = useCallback((p: T[]) => {
     actual.current = p;
     setPila(p);
-    if (web) anotar(id.current ? { id: id.current, paso: p.length - 1 } : null);
   }, []);
 
   /** Ya se quitaron las entradas de los pasos: queda solo la primera y se hace lo que estaba esperando. */
@@ -61,7 +57,6 @@ export function usePasos<T extends string>(inicial: T) {
     if (!seguir) return;
     alCerrar.current = null;
     actual.current = actual.current.slice(0, 1);
-    anotar(null);
     seguir();
   }, []);
 
@@ -69,12 +64,16 @@ export function usePasos<T extends string>(inicial: T) {
     if (!web) return;
     // Al recargar a mitad del registro se parte del primer paso: se vuelve también a su entrada, para que «atrás» no
     // tenga que pasar por las de antes sin que cambie nada en la pantalla.
-    const previa = leerMarca();
-    anotar(null);
-    if (previa && previa.paso > 0 && previa.id === entradaActual()?.id) window.history.go(-previa.paso);
+    const recargada = entradaActual();
+    if (recargada?.paso) {
+      id.current = recargada.id;
+      window.history.go(-recargada.paso);
+    }
 
     const alVolver = (ev: PopStateEvent) => {
       const entrada = ev.state as Entrada;
+      // Un paso es siempre del registro, aunque se haya visitado antes de recargar.
+      if (entrada?.paso) id.current = entrada.id;
       // Otra pantalla: la persona salió de verdad y lo atiende Expo Router.
       if (!id.current || entrada?.id !== id.current) return;
       ev.stopImmediatePropagation();
@@ -89,7 +88,6 @@ export function usePasos<T extends string>(inicial: T) {
     atender = alVolver;
     return () => {
       if (atender === alVolver) atender = null;
-      anotar(null);
     };
   }, [poner, concluir]);
 

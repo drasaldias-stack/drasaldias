@@ -8,8 +8,10 @@ import { nutricionPorPorcion, redondearKcal, redondearProteina } from '@/logic/n
 import { NOMBRE_COMIDA } from '@/logic/objetivo';
 import { cantidadPrincipal, consumoSemanal, porcionesEnMenu, textoCantidad, textoFactor } from '@/logic/porciones';
 import { useApp } from '@/state/app-state';
+import { accesoMenu } from '@/state/derivados';
 import { TEXTO_EQUIPO } from '@/ui/editores';
 import { Aviso, Chip, Etiqueta, Fila, Pantalla, Pequeno, Subtitulo, Tarjeta, Texto, Titulo } from '@/ui/kit';
+import { SinContenido } from '@/ui/sin-contenido';
 
 const LECHE = 'Leche o bebida vegetal sin azúcar';
 
@@ -19,10 +21,17 @@ export default function DetalleReceta() {
   if (!estado.perfil) return <Redirect href="/bienvenida" />;
   const c = componentePorId(String(id));
   if (!c) {
+    return <SinContenido titulo="No encontramos esta receta" texto="Las recetas de tu semana están en la pestaña Menú." boton="Ir a Menú" ruta="/menu" />;
+  }
+  // Igual que Menú, Compras y Mi pauta: con los menús desactivados o pendientes, tampoco se abre una receta por su dirección.
+  if (!accesoMenu(estado.perfil)) {
     return (
-      <Pantalla conBarra={false}>
-        <Texto>No encontramos esta receta.</Texto>
-      </Pantalla>
+      <SinContenido
+        titulo="Las recetas no están disponibles"
+        texto="Se abren cuando los menús están activos. En la pestaña Menú se explica por qué no lo están."
+        boton="Ir a Menú"
+        ruta="/menu"
+      />
     );
   }
   const personas = estado.perfil.cocina.personas;

@@ -6,6 +6,7 @@ import { clasePorId } from '@/content/clases';
 import { duracionClase } from '@/logic/clases';
 import { useApp } from '@/state/app-state';
 import { Aviso, Boton, Etiqueta, Pantalla, Pequeno, Subtitulo, Texto, Titulo } from '@/ui/kit';
+import { SinContenido } from '@/ui/sin-contenido';
 import { VideoClase } from '@/ui/video';
 
 export default function DetalleClase() {
@@ -14,11 +15,7 @@ export default function DetalleClase() {
   const clase = clasePorId(String(id));
   if (!estado.perfil) return <Redirect href="/bienvenida" />;
   if (!clase) {
-    return (
-      <Pantalla conBarra={false}>
-        <Texto>No encontramos esta clase.</Texto>
-      </Pantalla>
-    );
+    return <SinContenido titulo="No encontramos esta clase" texto="Todas las clases están en la pestaña Clases." boton="Ir a Clases" ruta="/clases" />;
   }
   const liberada = clase.semana <= semana;
   const vista = Boolean(estado.clasesVistas[clase.id]);

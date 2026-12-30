@@ -10,6 +10,7 @@ import { consumoSemanal } from '@/logic/porciones';
 import { useApp } from '@/state/app-state';
 import { accesoMenu } from '@/state/derivados';
 import { Boton, Etiqueta, FilaCheck, Pantalla, Pequeno, Subtitulo, Tarjeta, Texto, Titulo } from '@/ui/kit';
+import { SinContenido } from '@/ui/sin-contenido';
 
 export default function Compras() {
   const { estado, semana, menuActual, alternarCompra, limpiarCompras } = useApp();
@@ -17,11 +18,7 @@ export default function Compras() {
   if (!estado.perfil) return <Redirect href="/bienvenida" />;
   const perfil = estado.perfil;
   if (!accesoMenu(perfil) || !menuActual?.ok) {
-    return (
-      <Pantalla conBarra={false}>
-        <Texto>No hay un menú activo para armar la lista de compras.</Texto>
-      </Pantalla>
-    );
+    return <SinContenido titulo="Todavía no hay lista de compras" texto="La lista sale del menú de la semana y ahora no hay uno activo. En la pestaña Menú se explica por qué." boton="Ir a Menú" ruta="/menu" />;
   }
   const lista = listaCompras(
     menuActual.menu,

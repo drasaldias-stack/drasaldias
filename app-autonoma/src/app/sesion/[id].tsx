@@ -107,6 +107,11 @@ export default function DetalleSesion() {
         </Aviso>
       ) : null}
 
+      {/* Las señales para detenerse van antes del primer ejercicio: al final de la pantalla solo se leían al terminar. */}
+      <Aviso tipo="critico">
+        <Pequeno tono="normal">{SENALES_DETENERSE}</Pequeno>
+      </Aviso>
+
       <View ref={registrar('vueltas')}>
         {vueltas > 1 ? (
           <Opciones<number>
@@ -137,7 +142,7 @@ export default function DetalleSesion() {
               <Text style={[estilos.cantidad, { color: p.ink }]}>
                 {item.cantidad} {item.unidad === 'reps' ? 'repeticiones' : 'segundos'}
               </Text>
-              {item.unidad === 'seg' ? <Cronometro segundos={item.cantidad} /> : null}
+              {item.unidad === 'seg' ? <Cronometro key={vuelta} segundos={item.cantidad} /> : null}
               {cambiado ? <Pequeno>Adaptado a los materiales que tienes.</Pequeno> : null}
               {ej.instrucciones.map((t) => (
                 <Texto key={t}>{`•  ${t}`}</Texto>
@@ -172,10 +177,6 @@ export default function DetalleSesion() {
           <Texto>{VUELTA_CALMA}</Texto>
         </Tarjeta>
       </View>
-
-      <Aviso tipo="critico">
-        <Pequeno tono="normal">{SENALES_DETENERSE}</Pequeno>
-      </Aviso>
 
       <Boton
         titulo={hecha ? 'Marcar como no hecha' : 'Terminé esta sesión'}

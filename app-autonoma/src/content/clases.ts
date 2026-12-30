@@ -4,6 +4,12 @@ import { SENALES_DETENERSE } from './ejercicios';
 // CONTENIDO DE EJEMPLO. Guiones base para grabar las clases; el equipo debe revisarlos antes de publicar.
 // Se libera una clase por semana desde el inicio del programa.
 
+/** Se muestran en la clase 9 y también en Menú: la app propone desayunos desde el primer día y la clase llega dos meses después. */
+export const LEVOTIROXINA_AYUNAS =
+  'La levotiroxina se toma en ayunas y solo con agua. Espera el tiempo que indique tu médico, habitualmente 30 a 60 minutos, antes del café o el desayuno.';
+export const LEVOTIROXINA_SUPLEMENTOS =
+  'Los suplementos de calcio y de hierro, y los antiácidos, interfieren con la levotiroxina: tómalos al menos 4 horas después, salvo que tu médico te indique otra cosa.';
+
 export const CLASES: Clase[] = [
   {
     id: 'c01', semana: 1, minutos: 8, videoUrl: null,
@@ -91,10 +97,10 @@ export const CLASES: Clase[] = [
     titulo: 'Mitos de la alimentación en hipotiroidismo',
     resumen: 'Qué dice la evidencia sobre gluten, crucíferas y café.',
     puntos: [
-      'La levotiroxina se toma en ayunas y solo con agua. Espera el tiempo que indique tu médico, habitualmente 30 a 60 minutos, antes del café o el desayuno.',
+      LEVOTIROXINA_AYUNAS,
       'El brócoli, la coliflor y el repollo, en porciones habituales, cocidos o en ensalada, son seguros cuando el consumo de yodo es adecuado. Solo cantidades enormes y diarias, sobre todo crudas, podrían interferir.',
       'Eliminar el gluten solo está indicado con enfermedad celíaca u otra indicación médica.',
-      'Los suplementos de calcio y de hierro, y los antiácidos, interfieren con la levotiroxina: tómalos al menos 4 horas después, salvo que tu médico te indique otra cosa.',
+      LEVOTIROXINA_SUPLEMENTOS,
     ],
   },
   {

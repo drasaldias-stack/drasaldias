@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
+import { LEVOTIROXINA_AYUNAS, LEVOTIROXINA_SUPLEMENTOS } from '@/content/clases';
 import { COMPONENTES, componentePorId } from '@/content/componentes';
 import { usePaleta } from '@/hooks/use-paleta';
 import { listaCompras } from '@/logic/compras';
@@ -269,6 +270,11 @@ export default function MenuSemana() {
             Cuatro comidas al día: desayuno, almuerzo, once y cena. El día 1 es el primer día que comes del menú: si cocinas el domingo, el día 1 es el lunes.
             {objetivo ? ' Las cantidades son por persona y en crudo, como se compran.' : ''}
           </Pequeno>
+          <Aviso tipo="info">
+            <Texto style={{ fontWeight: '700' }}>Si tomas levotiroxina</Texto>
+            <Pequeno tono="normal">{LEVOTIROXINA_AYUNAS}</Pequeno>
+            <Pequeno tono="normal">{LEVOTIROXINA_SUPLEMENTOS}</Pequeno>
+          </Aviso>
           {plan.map((d) => (
             <Tarjeta key={d.dia}>
               <Etiqueta tono="acento">{DIAS[d.dia - 1]}</Etiqueta>

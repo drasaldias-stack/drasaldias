@@ -42,7 +42,10 @@ export default function DetalleSesion() {
             <Boton titulo="Ir a Perfil" variante="secundario" onPress={() => router.replace('/perfil')} />
           </>
         ) : (
-          <Boton titulo="Ir a Ejercicio" variante="secundario" onPress={() => router.replace('/ejercicio')} />
+          <>
+            <Texto>Las sesiones de esta semana están en la pestaña Ejercicio. Si el ejercicio no está activo para ti, ahí se explica por qué.</Texto>
+            <Boton titulo="Ir a Ejercicio" variante="secundario" onPress={() => router.replace('/ejercicio')} />
+          </>
         )}
       </Pantalla>
     );
